@@ -106,12 +106,11 @@ Only adjust the crosshair **left and right** for aiming. Moving it up or down ch
 <a id="alliance"></a>
 ## 10. Choosing the alliance
 
-The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`. Right now it's fixed to blue, so the team needs a way to set it before each match. Options:
+The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`.
 
-- **Separate OpModes** for each alliance, such as "Red Auto" and "Blue Auto", that set `ALLIANCE_COLOR` before `Robot.init`. Because `ALLIANCE_COLOR` is static, the choice carries from auto into TeleOp.
-- **A choice during init:** before pressing start, the driver presses a button to pick red or blue, and telemetry shows the current choice.
+**The alliance is chosen by the OpMode.** There's a red and a blue version of each OpMode (Red TeleOp, Blue TeleOp, Red Auto, Blue Auto). Each one sets `ALLIANCE_COLOR` before the robot starts up, and then the code switches to the matching pipeline. See [Task 10 in the design doc](turret_shoot_command.md#task-10).
 
-*(To be decided by the team.)* Whichever you choose, the pipeline must be switched **after** the alliance is set.
+**For the drive team:** picking the wrong color's OpMode means the robot looks for the other alliance's tags and never locks on. Check the OpMode name before every match.
 
 <a id="troubleshooting"></a>
 ## 11. Troubleshooting
@@ -119,7 +118,7 @@ The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`. Right now
 | Problem | Check |
 |---|---|
 | No results at all | Is `start()` being called? Does the configuration name match the code exactly? Is the Limelight powered (lights on)? |
-| Sees the wrong alliance's tags | Is the right pipeline selected for `ALLIANCE_COLOR`? Is the ID filter set in that pipeline? |
+| Sees the wrong alliance's tags | Was the right color's OpMode picked? Is the ID filter set in that pipeline? |
 | Turret aims slightly off to one side | Adjust the crosshair left or right (section 7). |
 | Turret turns **away** from the target | The sign of `tx` is backwards for your turret. Flip it in the turret code (Task 6). |
 | Shots land short or long after a change | Did the camera mount, tilt or crosshair height change? If so, rebuild the shot table. |
@@ -139,4 +138,4 @@ The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`. Right now
 - [ ] Crosshair set left/right on both pipelines, and tested by shooting
 - [ ] Pipeline files downloaded and committed to GitHub
 - [ ] Tested with `SensorLimelight3A` and the Task 4 check
-- [ ] Team has decided how to choose the alliance
+- [ ] Red and blue OpModes each switch to the right pipeline

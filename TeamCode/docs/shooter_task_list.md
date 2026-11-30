@@ -42,7 +42,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 | T12 | Shot table (code) | `ShotTable` | T03 | Mollie (@molliemur) |
 | T13 | Bindings | `Bindings` | T00 | Mollie (@molliemur) |
 | T14 | ShootingCommands | `ShootingCommands` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
-| T15 | Wiring it together | `Robot`, OpModes | T01, T13, T14, alliance decision | Mollie (@molliemur) |
+| T15 | Wiring it together, and red/blue OpModes | `Robot`, OpModes | T01, T13, T14 | Mollie (@molliemur) |
 | T16 | Tuning and filling the shot table | `Constants`, `ShotTable` | T15 | Mollie (@molliemur) |
 | T17 | Full robot test | – | T16 | Mollie (@molliemur) |
 | T18 | Clean-up | legacy files | T17 | Mollie (@molliemur) |
@@ -64,7 +64,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 - [ ] T12 Shot table (code)
 - [ ] T13 Bindings
 - [ ] T14 ShootingCommands
-- [ ] T15 Wiring it together
+- [ ] T15 Wiring it together, and red/blue OpModes
 - [ ] T16 Tuning and filling the shot table
 - [ ] T17 Full robot test
 - [ ] T18 Clean-up
@@ -113,10 +113,12 @@ flowchart LR
 
 These need an answer from the team. Some tasks can't finish until they're decided.
 
-- [ ] **How does the drive team choose the alliance (red or blue)?** Blocks T15. Options are in [limelight_setup.md → Choosing the alliance](limelight_setup.md#alliance).
 - [ ] **What are the goal AprilTag IDs and the tag size?** From the game manual. Blocks T05.
 - [ ] **Which hood servo are we using?** Until then, `Hood.isAtTarget()` stays a stub. See [Task 3](turret_shoot_command.md#task-3).
-- [ ] **Do we want a manual "re-zero turret" button for practice?** Optional. It would let someone fix the turret's zero without restarting, if they forget to put it at home after deploying code. See [Getting from auto to TeleOp](turret_shoot_command.md#auto-to-teleop).
+
+**Already decided:**
+- [x] **Choosing the alliance:** by OpMode. There's a red and a blue version of each TeleOp and auto. See [Task 10](turret_shoot_command.md#task-10).
+- [x] **No manual turret re-zero button.** If the turret's zero is wrong: stop, turn the turret to home by hand, **restart the robot app**, and start again. See [Getting from auto to TeleOp](turret_shoot_command.md#auto-to-teleop).
 
 ---
 
@@ -399,21 +401,23 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 
 ---
 
-## T15 – Wiring it together
+## T15 – Wiring it together, and red/blue OpModes
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** `globals/Robot.java`, `globals/Constants.java` (alliance), OpModes
+**Files:** `globals/Robot.java`, OpModes (shared TeleOp and auto, plus red and blue versions of each)
 **Read:** [Task 10](turret_shoot_command.md#task-10), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
-**Blocked until:** the alliance decision is made (see Open decisions)
 
 - [ ] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table
-- [ ] Choose the alliance the way the team decided, then switch the Limelight pipeline
+- [ ] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR`
+- [ ] Make Red TeleOp, Blue TeleOp, Red Auto and Blue Auto. Each one only sets `ALLIANCE_COLOR`; the shared classes hold all the logic and set it **before** `Robot.init`
+- [ ] Red Auto preselects Red TeleOp, and Blue Auto preselects Blue TeleOp
 - [ ] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
 - [ ] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
 - [ ] Bind the dpad to the turret presets
 
 **Done when:**
-- [ ] The robot starts without errors in TeleOp and auto
+- [ ] The robot starts without errors in all four OpModes
+- [ ] Telemetry shows the right pipeline for each color
 - [ ] The trigger and dpad do something
 
 ---
@@ -451,6 +455,7 @@ Follow the tuning order:
 - [ ] Target out of view: the turret stays still until the dpad points it at the target
 - [ ] Test auto: `turnToCommand` then `autoShoot` shoots and puts everything home
 - [ ] Run auto, then TeleOp **without** turning the robot off: the turret angle is still right
+- [ ] Practice the zero recovery: turn the turret by hand, stop, put it at home, **Restart Robot**, start TeleOp. The angle should read 0 at home
 - [ ] Test on **both** alliances
 
 **Done when:**

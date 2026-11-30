@@ -222,6 +222,14 @@ This means TeleOp doesn't need to know whether **auto** ran, only whether **anyt
 
 **Watch out for the last row.** Deploying code from Android Studio restarts the robot app **without** turning off the hub. The flag goes back to false, but the turret may still be turned from the last test. **After deploying code or restarting the app, put the turret back at home before running any OpMode.**
 
+**If the turret's zero is ever wrong** (for example, it was forgotten after a deploy, or the turret was knocked), there's no re-zero button. Instead:
+1. Stop the OpMode.
+2. Turn the turret back to home by hand.
+3. **Restart the robot app** (Driver Station menu → *Restart Robot*), or turn the robot off and on.
+4. Start the OpMode again.
+
+Step 3 matters. Just stopping and starting the OpMode isn't enough, because `encoderZeroed` is still true and TeleOp would keep the wrong count. Restarting the app sets it back to false, so the next OpMode zeroes the turret at home.
+
 **The rules:**
 - **Auto always zeroes the turret.** At match setup the turret is placed at home, so this is the most reliable moment to set it.
 - **TeleOp only zeroes the turret if `encoderZeroed` is false.**
@@ -1024,7 +1032,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
   1. Create the Limelight **once**.
   2. Create the turret, passing it the Limelight.
   3. Create the shooter, hood, gate and shot table.
-  4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue.
+  4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue. `ALLIANCE_COLOR` must already be set by the OpMode (see "Red and blue OpModes" below).
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):
   1. *Local variables:* `shoot` = `ShootingCommands.shoot(this)` and `home` = `ShootingCommands.home(this)`. Make each **once**, so the button cancels the same command it scheduled.
@@ -1033,7 +1041,20 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
   4. **When released**: cancel `shoot`, then schedule `home`.
   5. Bind each operator dpad direction, **when pressed**, to `turret.presetCommand(...)` with its preset angle.
 
-**`Opmode/IvyManualOpMode.java`** and **`Opmode/IvyAutoOpMode.java`**
+**Red and blue OpModes.** The alliance is chosen by **which OpMode the drive team picks** on the Driver Station. There's a red and a blue version of each:
+
+| Driver Station name | Sets `ALLIANCE_COLOR` to |
+|---|---|
+| Blue TeleOp | `BLUE` |
+| Red TeleOp | `RED` |
+| Blue Auto | `BLUE` |
+| Red Auto | `RED` |
+
+- **Don't copy the whole OpMode twice.** Keep all the logic in one shared TeleOp class and one shared auto class. The red and blue versions are tiny classes that only say which alliance they are. The shared class asks "which alliance am I?" and sets `ALLIANCE_COLOR` **before** calling `Robot.init`, so the pipeline gets switched to the right one.
+- **Pair each auto with its TeleOp.** The existing auto already uses `preselectTeleOp` in its `@Autonomous` annotation. Set Red Auto to preselect Red TeleOp, and Blue Auto to preselect Blue TeleOp, so the drive team can't pick the wrong one after auto.
+- **Auto paths may need mirroring.** If the red and blue autos drive mirrored paths, any turret angles in them (for `turnToCommand`) may need mirroring too.
+
+**The shared TeleOp and auto OpModes** (today's `Opmode/IvyManualOpMode.java` and `Opmode/IvyAutoOpMode.java`)
 - Inside the main loop, every time through:
   1. Call `Bindings.update()` (TeleOp). Without it, the trigger and dpad are never noticed.
   2. Call `Scheduler.execute()`.

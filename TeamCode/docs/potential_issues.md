@@ -156,7 +156,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 **Why it matters:** The Limelight pipeline is chosen from the alliance color, and each pipeline only sees its own alliance's tags. On the red alliance, the robot would look for blue's tags and never lock on.
 
-**How to fix:** Give the drive team a way to set it before each match, such as separate red and blue auto OpModes, or a button choice during init. `limelight_setup.md` (section 10) describes both options. Switch the Limelight pipeline **after** the color is set.
+**How to fix:** Make a red and a blue version of each OpMode (TeleOp and auto). Each version sets `ALLIANCE_COLOR` before `Robot.init`, and `Robot.init` then switches the Limelight pipeline. Keep the logic in one shared class, so the red and blue versions only say which alliance they are. The shoot command design (Task 10) describes how.
 
 ---
 
