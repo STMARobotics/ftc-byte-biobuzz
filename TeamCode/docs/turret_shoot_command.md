@@ -21,7 +21,8 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 | Hood | `subsystems/Hood.java` – its own class, moved out of `Turret`. Servo details are stubbed for now. |
 | Limelight | `subsystems/Limelight.java` – picks which tag to use (the closest), and keeps a smoothed `ty` |
 | Gate | `subsystems/Gate.java` |
-| Limelight `ty` → RPM and hood | `subsystems/ShotTable.java` (new) |
+| Limelight `ty` → RPM and hood | `shooting/ShotTable.java` (new), loading `TeamCode/src/main/assets/shot_table.json` |
+| Filling in the shot table | A shot tuner in Pedro's AutoTune web page, generated with AI (see [Appendix C](#appendix-c)) |
 | Commands that use one subsystem | Methods on that subsystem, e.g. `gate.openCommand()`, `turret.trackCommand()` |
 | Commands that combine subsystems | `commands/ShootingCommands.java` (new factory class) |
 | Trigger and dpad bindings | `globals/Robot.java`, using `controls/Bindings` + `Button` |
@@ -37,7 +38,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 - **Naming rule:** a method that **does** something right now is a verb, like `open()`. A method that **returns a command** to do it later ends in `Command`, like `openCommand()`.
 - Shooting is on the **operator** right trigger, because the driver right trigger already controls drive speed.
 
-Problems in the current code, and how to fix them, are in a separate doc: `potential_issues.md`. Setting up the Limelight camera itself (pipelines, tag filters, crosshair) is covered in `limelight_setup.md`. **Appendix A** has example code for the patterns used here, and **Appendix B** walks through what happens loop by loop.
+Problems in the current code, and how to fix them, are in a separate doc: `potential_issues.md`. Setting up the Limelight camera itself (pipelines, tag filters, crosshair) is covered in `limelight_setup.md`. **Appendix A** has example code for the patterns used here, **Appendix B** walks through what happens loop by loop, and **Appendix C** is a prompt for generating the shot tuner with AI.
 
 ---
 
@@ -366,6 +367,11 @@ classDiagram
 
     class ShotTable {
         -TreeMap table
+        -boolean loadedOk
+        +ShotTable(jsonText)
+        +fromAsset(HardwareMap) ShotTable
+        +loadedOk() boolean
+        +getMinRpm() double
         +lookup(ty) ShotParams
     }
 
@@ -924,22 +930,48 @@ It reads the gamepad directly. It doesn't use `Robot`, `Bindings` or the shoot c
 ---
 
 <a id="task-8"></a>
-### Task 8: ShotTable (`subsystems/ShotTable.java`, new)
+### Task 8: ShotTable (`shooting/ShotTable.java`, new)
 
-Turns the Limelight's smoothed `ty` into a flywheel speed and a hood position.
+Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood position. Every row of the table has both.
+
+**Why it's a class but not a subsystem:** it holds data (the rows) and behavior (looking up and blending between rows), so it's a class. But it has no hardware, no periodic and no requirements, so it doesn't go in `subsystems/`. Put it in a new `shooting/` folder. It's also the one part of the shooter you can test without a robot.
+
+**The table lives in a file: `TeamCode/src/main/assets/shot_table.json`.** It's part of the code base, so it's in GitHub, and every change is committed and reviewed like code. To change the table, edit the file (or paste in new output from the shot tuner), commit, and deploy.
+
+**The file's format:**
+
+```json
+{
+  "key": "ty",
+  "rows": [
+    { "ty": 14.0, "rpm": 2400, "hood": 0.10 },
+    { "ty": 10.0, "rpm": 2800, "hood": 0.25 },
+    { "ty":  6.0, "rpm": 3200, "hood": 0.40 },
+    { "ty":  2.0, "rpm": 3600, "hood": 0.52 }
+  ]
+}
+```
+
+- `ty` is the Limelight's **smoothed** `ty` in degrees, as shown on telemetry and in the shot tuner.
+- `rpm` is the flywheel speed, and `hood` is the hood servo position (0 to 1).
+- The rows can be in any order. The code sorts them.
+- **If the camera's mount, tilt or crosshair height ever changes, every row is wrong** and the table must be tuned again.
 
 **Helper class `ShotParams`** (can live inside `ShotTable`) has two fields, `rpm` and `hood`, and a constructor that sets both.
 
 **Fields:**
 - `table`: a `TreeMap` from `ty` (Double) to `ShotParams`. A `TreeMap` keeps its keys sorted, which the lookup needs.
 
-**How to fill the table (on the field):**
-1. Put the robot at a shooting spot and write down `filteredTy` from telemetry.
-2. Adjust RPM and hood (using test buttons) until shots score reliably. Write down `ty`, RPM and hood.
-3. Repeat at 5 to 7 spots, from closest to farthest.
-4. In the constructor, `put` each row into `table`.
+**Constructor `ShotTable(String jsonText)`** takes the **text** of the JSON file. Taking text, not a file name, means it can be tested with any JSON written right in a test. Steps:
+1. Read the text with Android's built-in JSON classes (`JSONObject` and `JSONArray`, in `org.json`). No extra library is needed.
+2. For each item in `rows`, `put` its `ty` into `table` with a new `ShotParams` of its `rpm` and `hood`.
+3. If the text is broken or `rows` is empty, **don't crash**. A crash at init would stop the whole robot, including driving. Instead, put one safe row in the table (`MIN_LAUNCH_RPM` and `HOOD_HOME` at `ty` 0) and remember that loading failed.
 
-It doesn't matter whether `ty` goes up or down as you move away. The `TreeMap` sorts it either way. Once the table is done, set `MIN_LAUNCH_RPM` to the lowest RPM in it.
+**Method `loadedOk()`** returns false if loading failed, so `Robot` can warn about it.
+
+**Static method `fromAsset(HardwareMap hardwareMap)`** opens `shot_table.json` from the app's assets (through `hardwareMap.appContext`), reads the whole file into a String, and returns `new ShotTable(text)`. If the file can't be opened, it passes empty text, which triggers the safe fallback.
+
+**Method `getMinRpm()`** returns the lowest `rpm` in the table. Use it to check `MIN_LAUNCH_RPM` matches.
 
 **Method `lookup(double ty)`** returns a `ShotParams`. Steps:
 1. *Local variable:* `clampedTy`, which is `ty` kept between the table's first key and last key. Off the edge of the table, use the closest row.
@@ -952,7 +984,23 @@ It doesn't matter whether `ty` goes up or down as you move away. The `TreeMap` s
 
 *Example:* the table has `ty` 10 → 2800 RPM and `ty` 6 → 3200 RPM. At `ty` 8 you're halfway, so the RPM is 3000.
 
-**Check your work:** in a test OpMode, print `lookup` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
+**Check your work:**
+1. Create `shot_table.json` with the made-up rows above.
+2. In a test OpMode, load it with `fromAsset` and print `loadedOk()`, plus `lookup` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
+3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts, `loadedOk()` is false, and the warning shows.
+
+<a id="shot-tuner"></a>
+#### Filling the table: the shot tuner
+
+The real numbers come from testing shots on the field. That's done with a **shot tuner** that runs in **Pedro's AutoTune web page**, the same page used to tune Pedro Pathing. It's a robot-hosted page: connect a laptop to the robot's Wi-Fi and open `http://192.168.43.1:10158`.
+
+The shot tuner isn't written by hand. Once the shooter commands and hood work, **generate it with an AI coding assistant**, using the prompt in [Appendix C](#appendix-c). What it does:
+
+1. **The web page asks for an RPM and a hood position.** It fills them in with what the current table would use at this spot, as a starting guess.
+2. **A short test runs on the robot.** The turret tracks the target, and the flywheel and hood go to those settings. The Driver Station shows `ty`, the live RPM, and whether the turret is locked. When everything is steady, the operator presses a button to fire **one** ball, then presses Stop. The test hands back the `ty` at the moment of the shot.
+3. **The web page asks whether it scored.** If yes, it keeps the row (`ty`, RPM, hood). If no, it asks for new numbers and tries again at the same spot.
+4. **Move to the next spot and repeat.** Aim for 5 to 7 spots, from closest to farthest.
+5. **When finished, the page shows the whole table as JSON.** Paste it into `shot_table.json`, commit, and deploy.
 
 ---
 
@@ -1031,7 +1079,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 - **In `init`**, steps:
   1. Create the Limelight **once**.
   2. Create the turret, passing it the Limelight.
-  3. Create the shooter, hood, gate and shot table.
+  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. If `loadedOk()` is false, show a clear telemetry warning, like "SHOT TABLE FAILED TO LOAD".
   4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue. `ALLIANCE_COLOR` must already be set by the OpMode (see "Red and blue OpModes" below).
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):
@@ -1083,7 +1131,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 - [ ] Turret: use the calibration OpMode (Task 7) to check `TURRET_TICKS_PER_DEG`, the limits, and the side preset signs.
 - [ ] Limelight: confirm the sign of `tx`, and check that `ty` changes smoothly as you drive closer and farther.
 - [ ] Flywheel: find `KS`, then `KV` (open-loop RPM within about 5%), then `KP`.
-- [ ] Shot table: at 5–7 spots on the field, record `ty` and tune RPM and hood until shots score. Then set `MIN_LAUNCH_RPM` to the lowest RPM in the table.
+- [ ] Shot table: generate the shot tuner ([Appendix C](#appendix-c)), then use it at 5–7 spots on the field. Paste its JSON into `shot_table.json`, commit and deploy. Then set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpm()`).
 - [ ] Set `FLYWHEEL_RPM_TOLERANCE` tight enough for consistent shots.
 - [ ] Try `FLYWHEEL_IDLE_RPM` at 0 first. Only raise it if spin-up is too slow, and check the battery after a full practice match.
 - [ ] Once the hood servo is chosen, replace the `isAtTarget()` stub.
@@ -1438,3 +1486,119 @@ The turret is pointing at 10°. The target is at 40°, so the camera sees it 30�
 | 40 | Trigger released: `idleCommand` | **0** | 2890 | **0** (coasting down) | false |
 
 With the gate staying open, the next ball may arrive while the wheel is still recovering, like at loop 23. If that makes shots inconsistent, that's when to try **closing the gate between shots** (section 9).
+
+---
+
+<a id="appendix-c"></a>
+## Appendix C – Prompt for generating the shot tuner
+
+Use this prompt with an AI coding assistant (for example, Claude Code) that can read and edit the repo. **Only use it once these work on the robot:** Shooter, Hood, Gate, Limelight, Turret tracking, and `ShotTable` loading (Tasks 2–8).
+
+Review what it writes like any other code: read it, build it, test it, and open a pull request.
+
+Copy everything in the box:
+
+````text
+You are helping an FTC robotics team (high school students who are new to programming) add a
+"shot table tuner" to their robot code. Read carefully, follow the team's existing patterns,
+and don't invent APIs.
+
+## The repo
+- GitHub: STMARobotics/ftc-byte-biobuzz. Robot code is in TeamCode/src/main/java/org/firstinspires/ftc/teamcode.
+- Design docs are in TeamCode/docs. Read turret_shoot_command.md first, especially:
+  section 2 "Key ideas", Task 4 (Limelight), Task 5 (Shooter), Task 6 (Turret), Task 8 (ShotTable,
+  including "Filling the table: the shot tuner"), and Appendix A (example code).
+- Libraries: Ivy command library (com.pedropathing.ivy), Pedro Pathing with its AutoTune tuning
+  library (com.pedropathing:tuning), SolversLib hardware wrappers, and the FTC SDK Limelight3A classes.
+
+## What already exists (use these; don't rewrite them)
+- subsystems: Shooter (setRPM, idle, getRPM, isFlywheelReady, periodic), Hood (setPosition,
+  hoodToHome, isAtTarget), Gate (open, close), Limelight (hasValidTarget, getFilteredTy,
+  pipelineSwitcher, periodic), Turret (trackCommand, isLocked, isAimed, periodic).
+- shooting/ShotTable: loads TeamCode/src/main/assets/shot_table.json and has lookup(ty) -> ShotParams(rpm, hood).
+- globals/Constants: all tuning constants, BLUE_PIPELINE and RED_PIPELINE.
+- Pedro AutoTune tuners in pedroPathing/Procedures (OtosTuner, MecanumTuner, ForesightTuner, Tests)
+  and their registration in pedroPathing/Tuning.java with @Tuner static methods.
+If any of these names differ in the actual code, use the actual code and tell me what differed.
+
+## How Pedro AutoTune works (learn it from the existing code, don't guess)
+AutoTune is a web page hosted by the robot (http://192.168.43.1:10158). Study the existing
+Procedure classes in pedroPathing/Procedures before writing anything. From them:
+- A tuner is a class extending com.pedropathing.tuning.autotune.Procedure, with a constructor
+  calling super(name, description), and a run() method.
+- It is registered by a @Tuner static method returning it, like those in pedroPathing/Tuning.java.
+- inputs(title, description) creates a form; fields are added with .s(...) for text, .d(...) for
+  numbers and .i(...) for whole numbers, each with .withDefault(...); awaitInputs(form) waits for
+  the user to submit; field.get() reads the value.
+- runOpMode(...) runs a class extending TuningOpMode<T> on the robot and returns its T result.
+  A TuningOpMode has hardwareMap, telemetry and gamepad1, and uses waitForStart(), isStopRequested()
+  and opModeIsActive(). Its constructor calls super(name, instructions, boolean); copy how the
+  existing tuners use that boolean.
+- result(name, value) shows a result on the page, code(Language.JAVA, text) shows a block of text
+  to copy, abort(message) stops with a message, and log(...) logs.
+Only use methods you can see used in this repo's tuners, or in the Pedro-Pathing/Quickstart repo's
+TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pedro/procedures. If you need something you
+can't find there (for example, a yes/no field), use what exists instead (for example, an .i field
+where 1 = yes and 0 = no). If something can't be done with what you can see, stop and ask.
+
+## What to build
+1. A Procedure called "Shot Table Tuner" in pedroPathing/Procedures/ShotTableTuner.java,
+   registered in pedroPathing/Tuning.java.
+2. A TuningOpMode for one test shot, in the same file or its own file.
+
+## The tuner's flow
+1. Ask which alliance (whole number: 0 = blue, 1 = red), so the Limelight uses the right pipeline.
+2. Repeat for each shooting spot:
+   a. Ask for RPM and hood position. Default them to what the CURRENT ShotTable gives for the last
+      measured ty (on the first round, use the table's middle row).
+   b. Run the test-shot OpMode with that RPM and hood. It returns the ty at the moment of the shot,
+      or null if no shot was fired or the turret wasn't locked.
+   c. If null, say why on the page and go back to step a.
+   d. Ask "Did it score? (1 = yes, 0 = no)". If yes, keep the row {ty, rpm, hood}. If no, go back to
+      step a at the same spot.
+   e. Ask "Next? (1 = another spot, 0 = finish)".
+3. When finished, show every kept row with result(...), and show the full table as JSON with
+   code(...), in EXACTLY the format of shot_table.json described in Task 8 of turret_shoot_command.md
+   ({"key": "ty", "rows": [{"ty": ..., "rpm": ..., "hood": ...}, ...]}), sorted by ty.
+   The team will paste this JSON into TeamCode/src/main/assets/shot_table.json, commit and deploy.
+   Also save the same JSON on the robot as /sdcard/FIRST/shot_table_tuned.json, as a backup in case
+   the web page is closed by mistake.
+
+## The test-shot OpMode
+- Set Constants.OP_MODE_TYPE to TELEOP and call Scheduler.reset() first.
+- Create the Limelight, Turret (given the Limelight), Shooter, Hood and Gate the same way Robot does.
+  Remember the Turret's encoder-zero rule (turret_shoot_command.md section 3.5): the instructions
+  shown to the user must say "The turret must be at home if this is the first OpMode since the robot
+  app started."
+- Switch the Limelight pipeline for the chosen alliance.
+- Schedule the periodic() commands for the Shooter, Turret and Limelight, and turret.trackCommand().
+- Set the Shooter RPM and the Hood position to the values passed in. Keep the gate closed.
+- Every loop: call Scheduler.execute(), and show on telemetry: filtered ty, target RPM, actual RPM,
+  turret locked (yes/no), turret aimed (yes/no), hood at target (yes/no), and "READY" when the
+  turret is aimed AND the flywheel is ready AND the hood is at target.
+- When the operator presses gamepad1 A while READY: record the filtered ty, open the gate for
+  GATE_SINGLE_SHOT_MS milliseconds (add this to Constants with a "TUNE" comment, starting at 300),
+  then close it. Pressing A when not READY does nothing except show "Not ready" on telemetry.
+- Allow only one shot per test. After the shot, telemetry says "Shot fired. Press Stop."
+- When Stop is pressed: close the gate, set the Shooter to idle, set the turret to hold, and return
+  the recorded ty (or null if no shot was fired).
+
+## Rules
+- Follow the conventions in turret_shoot_command.md section 1 (commands from Command.build() or Ivy
+  helpers, no new command classes, naming rule, etc.).
+- Don't change how Shooter, Hood, Gate, Limelight, Turret or ShotTable behave. If you must add a
+  small method to one of them (for example, a getter), say exactly what you added and why.
+- Keep the code simple and well commented. New programmers will read it.
+- Flywheel safety: never set RPM above the highest RPM already in the shot table plus 500, and
+  reject a typed RPM that is negative or above that limit, explaining why on the page.
+- Hood safety: keep hood positions between HOOD_MIN and HOOD_MAX.
+- Make sure it builds. If you can't build it, say so.
+
+## When you're done, tell me
+1. Every file you created or changed.
+2. Any API you weren't sure about, and how you checked it.
+3. Step-by-step instructions for the drive team to use the tuner on the field.
+````
+
+**After the AI finishes:** check that the tuner shows up in the AutoTune page next to Pedro's tuners. Then try it at one spot before doing a whole table.
+

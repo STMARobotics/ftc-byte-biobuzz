@@ -39,13 +39,14 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 | T09 | Shooter (flywheel) | `Shooter` | T03 | Mollie (@molliemur) |
 | T10 | Turret | `Turret` | T03, T08 | Mollie (@molliemur) |
 | T11 | Turret calibration OpMode | new OpMode | T10 | Mollie (@molliemur) |
-| T12 | Shot table (code) | `ShotTable` | T03 | Mollie (@molliemur) |
+| T12 | Shot table (code and JSON file) | `ShotTable`, `shot_table.json` | T03 | Mollie (@molliemur) |
 | T13 | Bindings | `Bindings` | T00 | Mollie (@molliemur) |
 | T14 | ShootingCommands | `ShootingCommands` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
 | T15 | Wiring it together, and red/blue OpModes | `Robot`, OpModes | T01, T13, T14 | Mollie (@molliemur) |
-| T16 | Tuning and filling the shot table | `Constants`, `ShotTable` | T15 | Mollie (@molliemur) |
-| T17 | Full robot test | – | T16 | Mollie (@molliemur) |
-| T18 | Clean-up | legacy files | T17 | Mollie (@molliemur) |
+| T16 | Shot tuner (generated with AI) | new AutoTune tuner | T06–T12 | Mollie (@molliemur) |
+| T17 | Tuning and filling the shot table | `Constants`, `shot_table.json` | T15, T16 | Mollie (@molliemur) |
+| T18 | Full robot test | – | T17 | Mollie (@molliemur) |
+| T19 | Clean-up | legacy files | T18 | Mollie (@molliemur) |
 
 **Progress:**
 
@@ -61,13 +62,14 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 - [ ] T09 Shooter (flywheel)
 - [ ] T10 Turret
 - [ ] T11 Turret calibration OpMode
-- [ ] T12 Shot table (code)
+- [ ] T12 Shot table (code and JSON file)
 - [ ] T13 Bindings
 - [ ] T14 ShootingCommands
 - [ ] T15 Wiring it together, and red/blue OpModes
-- [ ] T16 Tuning and filling the shot table
-- [ ] T17 Full robot test
-- [ ] T18 Clean-up
+- [ ] T16 Shot tuner (generated with AI)
+- [ ] T17 Tuning and filling the shot table
+- [ ] T18 Full robot test
+- [ ] T19 Clean-up
 
 ### What can happen at the same time
 
@@ -100,9 +102,15 @@ flowchart LR
     T09 --> T15
     T11 --> T15
     T12 --> T15
-    T15 --> T16[T16 Tuning + shot table]
-    T16 --> T17[T17 Full test]
-    T17 --> T18[T18 Clean-up]
+    T06 --> T16[T16 Shot tuner]
+    T07 --> T16
+    T09 --> T16
+    T11 --> T16
+    T12 --> T16
+    T15 --> T17[T17 Tuning + shot table]
+    T16 --> T17
+    T17 --> T18[T18 Full test]
+    T18 --> T19[T19 Clean-up]
 ```
 
 **Why T03 matters:** once the skeletons exist, every class has its methods (even if they're empty), so the code **compiles**. People can then write Gate, Hood, Shooter, ShotTable and ShootingCommands at the same time without waiting for each other.
@@ -180,7 +188,7 @@ This is a small task, but everything else needs it. Without it, no button works 
 ## T03 – Class skeletons
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** `subsystems/Hood.java`, `subsystems/ShotTable.java`, `commands/ShootingCommands.java` (new), plus `Gate`, `Shooter`, `Turret`, `Limelight` (existing)
+**Files:** `subsystems/Hood.java`, `shooting/ShotTable.java`, `commands/ShootingCommands.java` (new), plus `Gate`, `Shooter`, `Turret`, `Limelight` (existing)
 **Read:** [Class diagram](turret_shoot_command.md#class-diagram)
 
 Make every class and method from the class diagram exist, **with empty bodies**, so the code compiles and others can work at the same time.
@@ -350,20 +358,22 @@ This is the biggest task. Take it one step at a time.
 
 ---
 
-## T12 – Shot table (code)
+## T12 – Shot table (code and JSON file)
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** `subsystems/ShotTable.java`
+**Files:** `shooting/ShotTable.java` (new folder), `TeamCode/src/main/assets/shot_table.json` (new)
 **Read:** [Task 8](turret_shoot_command.md#task-8)
 
-Only the code. Filling in the real numbers is T16.
+The code and a starting file with made-up rows. Filling in the real numbers is T17.
 
+- [ ] Create `shot_table.json` in `TeamCode/src/main/assets`, using the example rows from Task 8
 - [ ] `ShotParams` helper class
-- [ ] `TreeMap` field, filled with a few made-up rows for testing
+- [ ] Constructor that reads the JSON text into the `TreeMap`, with the safe fallback if it's broken
+- [ ] `fromAsset()`, `loadedOk()` and `getMinRpm()`
 - [ ] `lookup()` with clamping and blending
 
 **Done when:**
-- [ ] The Task 8 check passes: an exact row, a halfway value, and both ends give the right answers
+- [ ] The Task 8 checks pass: an exact row, a halfway value and both ends give the right answers, and a broken file shows the warning without crashing
 
 ---
 
@@ -422,17 +432,41 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 
 ---
 
-## T16 – Tuning and filling the shot table
+## T16 – Shot tuner (generated with AI)
 
 **Assigned to:** Mollie (@molliemur)
-**Read:** [Tuning order](turret_shoot_command.md#tuning), [Task 1](turret_shoot_command.md#task-1) (how to find each number), [Task 8 → How to fill the table](turret_shoot_command.md#task-8)
+**Files:** new `pedroPathing/Procedures/ShotTableTuner.java`, `pedroPathing/Tuning.java`
+**Read:** [The shot tuner](turret_shoot_command.md#shot-tuner), [Appendix C](turret_shoot_command.md#appendix-c)
+**Needs first:** Gate, Hood, Shooter, Turret tracking and ShotTable all working on the robot (T06–T12)
+
+The shot tuner runs in Pedro's AutoTune web page. It isn't written by hand: an AI coding assistant writes it from the prompt in Appendix C.
+
+- [ ] Give the AI assistant the prompt from Appendix C
+- [ ] Read everything it wrote, and make sure you understand what each part does. Ask about anything that's unclear.
+- [ ] Check its list of changes to existing classes. It should only have added small things, like getters.
+- [ ] Build and deploy
+- [ ] Open the AutoTune page (`http://192.168.43.1:10158` while connected to the robot's Wi-Fi), and check the tuner is listed
+- [ ] Try it at **one** spot: the turret locks on, firing sends one ball, and the page records the row
+- [ ] Check the JSON it shows matches the `shot_table.json` format
+- [ ] Open a pull request
+
+**Done when:**
+- [ ] One full round at one spot works, and its JSON loads correctly when pasted into `shot_table.json`
+
+---
+
+## T17 – Tuning and filling the shot table
+
+**Assigned to:** Mollie (@molliemur)
+**Read:** [Tuning order](turret_shoot_command.md#tuning), [Task 1](turret_shoot_command.md#task-1) (how to find each number), [The shot tuner](turret_shoot_command.md#shot-tuner)
 
 Follow the tuning order:
 
 - [ ] Flywheel `KS`, then `KV`, then `KP`
 - [ ] Turret `KP` and `KD`
-- [ ] Shot table: 5–7 spots on the field, each with `ty`, RPM and hood written down and put in `ShotTable`
-- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table
+- [ ] Shot table: use the shot tuner (T16) at 5–7 spots on the field, from closest to farthest
+- [ ] Paste the tuner's JSON into `shot_table.json`, commit and deploy
+- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpm()`)
 - [ ] `FLYWHEEL_RPM_TOLERANCE` and `TURRET_AIM_TOLERANCE_DEG`
 - [ ] Try `FLYWHEEL_IDLE_RPM` at 0, and only raise it if spin-up is too slow
 
@@ -442,7 +476,7 @@ Follow the tuning order:
 
 ---
 
-## T17 – Full robot test
+## T18 – Full robot test
 
 **Assigned to:** Mollie (@molliemur)
 **Read:** the checks at the end of [Task 10](turret_shoot_command.md#task-10), and [Task 9](turret_shoot_command.md#task-9) for auto
@@ -463,7 +497,7 @@ Follow the tuning order:
 
 ---
 
-## T18 – Clean-up
+## T19 – Clean-up
 
 **Assigned to:** Mollie (@molliemur)
 **Read:** [Issue 10](potential_issues.md#issue-10), [Issue 19](potential_issues.md#issue-19), [Issue 22](potential_issues.md#issue-22)
