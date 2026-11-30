@@ -19,6 +19,17 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+### 1b. Telemetry never shows anything
+**Where:** `Opmode/IvyManualOpMode.java` and `Opmode/IvyAutoOpMode.java`
+
+**Problem:** The subsystems call `telemetry.addData(...)`, but neither Ivy OpMode ever calls `telemetry.update()`. Telemetry only appears on the Driver Hub when `update()` is called.
+
+**Why it matters:** You can't see any of the numbers you need for testing and tuning, like RPM, turret angle and `tx`/`ty`.
+
+**How to fix:** Call `telemetry.update()` once per loop, after `Scheduler.execute()`.
+
+---
+
 ### 2. The flywheel target speed is never saved
 **Where:** `subsystems/Shooter.java`, the `setRPM` method
 
@@ -40,8 +51,8 @@ This is a list of problems found in the current robot code, sorted by how much t
 **How to fix:**
 - Rename the constant to something like `FLYWHEEL_TICKS_PER_REV` and check the real value for your motor, including any gearbox.
 - To get RPM, take ticks per second, multiply by 60, and divide by ticks per rev.
-- To command a speed, do the reverse: RPM times ticks per rev, divided by 60.
-- Also check which "run mode" the motor is in. The motor's built-in speed control only works in a velocity or encoder mode.
+- Rename `time` to something clear like `SECONDS_PER_MINUTE`, or just use 60 in the formula with a comment.
+- The shoot command design doesn't use the motor's built-in velocity control. It runs the motor in plain power mode and works out the power itself (feedforward plus correction). That way you can see and tune every part of it. So you won't need to convert RPM back into a velocity command.
 
 ---
 
@@ -117,7 +128,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 ### 9. The shooter parts are never created
 **Where:** `globals/Robot.java`
 
-**Problem:** `Robot.init` only creates the `Drive`. `Shooter`, `Turret`, `Gate` and `Kicker` are never built, and the shooter's periodic work is never scheduled.
+**Problem:** `Robot.init` only creates the `Drive`. `Shooter`, `Turret`, `Gate`, `Limelight` and `Kicker` are never built, and no shooter-related periodic work is scheduled. (The shoot command design also adds a separate `Hood`.)
 
 **Why it matters:** Any command that uses them will crash with a "null" error.
 
@@ -147,7 +158,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 **How to fix:**
 - Work out how many encoder ticks equal one degree of turret rotation, using the motor ticks and gear ratio.
-- Reset the encoder at startup. That means the turret **must** start each match facing home.
+- Reset the encoder to 0 while the turret is at home. The shoot command design explains when: always in auto, and in TeleOp only if nothing has zeroed it since the robot turned on. A static field keeps track of that between OpModes.
 - Every loop, if the turret is at the low limit and the power would push it lower, set the power to 0. Do the same at the high limit.
 - When picking a target angle, add or subtract 360° until it lands inside the allowed range. The range is exactly 360°, so every direction has one legal angle.
 
