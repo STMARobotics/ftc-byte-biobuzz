@@ -63,7 +63,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 **Why it matters:** Braking a heavy flywheel wastes battery and strains the motor and gears. It also throws away speed that would make the next shot spin up faster.
 
-**How to fix:** Set the motor's zero-power behavior to **float**, and make "stop" mean **power 0**, not velocity 0. The wheel then coasts down on its own. The shoot command design goes further: the flywheel gets an **idle** mode, with an idle speed constant where 0 means coast, and its power is never allowed to go negative.
+**How to fix:** Set the motor's zero-power behavior to **float**, and make "stop" mean **power 0**, not velocity 0. The wheel then coasts down on its own. The shoot command design goes further: an **idle speed** constant, where 0 means coast, and the flywheel's power is never allowed to go negative.
 
 ---
 
@@ -133,6 +133,17 @@ This is a list of problems found in the current robot code, sorted by how much t
 **Why it matters:** Any command that uses them will crash with a "null" error.
 
 **How to fix:** Add a field for each one in `Robot` and create them in `init`. Schedule each subsystem's periodic command next to `drive.periodic()`. Also switch the Limelight pipeline to match `ALLIANCE_COLOR` (pipeline 0 is blue, 1 is red).
+
+---
+
+### 9b. The alliance color is fixed to blue
+**Where:** `globals/Constants.java`, `ALLIANCE_COLOR`
+
+**Problem:** `ALLIANCE_COLOR` is always `BLUE`, and nothing changes it.
+
+**Why it matters:** The Limelight pipeline is chosen from the alliance color, and each pipeline only sees its own alliance's tags. On the red alliance, the robot would look for blue's tags and never lock on.
+
+**How to fix:** Give the drive team a way to set it before each match, such as separate red and blue auto OpModes, or a button choice during init. `limelight_setup.md` (section 10) describes both options. Switch the Limelight pipeline **after** the color is set.
 
 ---
 
