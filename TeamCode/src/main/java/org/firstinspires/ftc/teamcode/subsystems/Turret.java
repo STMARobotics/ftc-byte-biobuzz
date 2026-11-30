@@ -15,7 +15,6 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Turret {
 private final MotorEx turretMotor;
-private final Limelight limelight;
 
 private double lastAppliedPower = 0.0;//i have no idea what this does yet
 
@@ -23,7 +22,6 @@ private final PIDController pidController = new PIDController(TURRET_KP,0.0,TURR
 
 public Turret(HardwareMap hardwareMap){
     this.turretMotor = new MotorEx(hardwareMap, TURRET_MOTOR);
-    limelight = new Limelight(hardwareMap);
     turretMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
 }
 // sets the turret power
@@ -45,32 +43,32 @@ public void goToHome(){
     }
 }
 //locks the turret onto the april tags
-public  void autoLockTurret(){
-    double error = limelight.getTargetOffset();
-    if (Double.isNaN(error)){
-        stopTurret();
-    }else {
-        double output = pidController.calculate(error, 0.0);
-        setTurretPower(output);
-    }
+public  void goToPosition(double degrees){
+
 }
+
 // checks that the turret is locked onto the april tags
-public boolean isLockedOn(double thresholdDeg){
-    double tx = limelight.getTargetOffset();
-    if (Double.isNaN(tx)){
-        return false;
-    }
-    return Math.abs(tx) <= thresholdDeg;
- }
+//public boolean isLockedOn(double thresholdDeg){
+//    double tx = limelight.getTargetOffset();
+//    if (Double.isNaN(tx)){
+//        return false;
+//    }
+//    return Math.abs(tx) <= thresholdDeg;
+// }
  //i actually don't know what this does will prob figure out later
-public boolean isLockedOn(){
-    return isLockedOn(DEAD_BAND_DEG);//will need to figure out what this is
-}
+//public boolean isLockedOn(){
+//    return isLockedOn(DEAD_BAND_DEG);//will need to figure out what this is
+//}
 public void telemetry(Telemetry telemetry){
     telemetry.addData("Turret Applied Power", lastAppliedPower);
 }
 public Command moveToHomeCommand(){
     return  instant(this::goToHome).requiring(this);
+}
+public Command manualMoveCommand(){
+    return null;
+    /*
+    * */
 }
 
 }

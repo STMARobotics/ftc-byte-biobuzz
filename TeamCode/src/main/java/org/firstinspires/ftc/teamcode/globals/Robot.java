@@ -23,6 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 public class Robot {
 
+    private static final String ALLIANCE = ;
     // Components
     public IMU imu;
 
@@ -79,5 +80,9 @@ public class Robot {
                 // wiat until in spot
                 // shoot
         )
+    }
+
+    public boolean isBlue() {
+        return Constants.ALLIANCE_COLOR == Constants.AllianceColor.BLUE;
     }
 }
