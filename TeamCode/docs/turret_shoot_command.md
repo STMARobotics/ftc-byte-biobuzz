@@ -2,6 +2,7 @@
 
 Design for the turret shooter's commands, fitted to the current code in `STMARobotics/ftc-byte-biobuzz`. That code uses Ivy `com.pedropathing.ivy:pedro:1.1.1`, SolversLib hardware wrappers, a `Robot` singleton and custom `Bindings` / `Button` classes.
 
+<a id="what-it-does"></a>
 **What it does:**
 - **While the operator holds the right trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
 - **When the trigger is released**, the gate closes, the flywheel drops to idle, and the hood and turret go home.
@@ -10,6 +11,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 
 ---
 
+<a id="fits"></a>
 ## 1. How this fits the existing code
 
 | Design piece | Where it lives |
@@ -39,8 +41,10 @@ Problems in the current code, and how to fix them, are in a separate doc: `poten
 
 ---
 
+<a id="key-ideas"></a>
 ## 2. Key ideas
 
+<a id="key-ideas-state"></a>
 ### 2.1 Subsystems remember what they're doing; periodic does the work
 
 Each subsystem stores **what it's supposed to be doing** in a field. Commands only change that field. The subsystem's **periodic** command runs every loop and drives the hardware to match.
@@ -55,6 +59,7 @@ Why this works well:
 - Any command, in TeleOp or auto, can use tracking just by setting the mode.
 - Questions like "is the turret locked on?" have a natural home on the subsystem.
 
+<a id="key-ideas-commands"></a>
 ### 2.2 Three kinds of commands
 
 | Kind | What it does | Examples | Use it for |
@@ -67,6 +72,7 @@ Why this works well:
 
 **Toggles use set-state commands.** A toggle is one instant command that asks the subsystem "what are you doing?" and moves it to the **next** state. The choice comes from the subsystem's real state, not from how many times a button was pressed. That way two buttons controlling the same mechanism can never get out of sync.
 
+<a id="key-ideas-end"></a>
 ### 2.3 How a command ends
 
 Ivy runs a command's **end** step in three situations:
@@ -75,6 +81,7 @@ Ivy runs a command's **end** step in three situations:
 2. **It's cancelled:** something calls `cancel()` on it.
 3. **It's interrupted:** a new command that requires the same subsystem is scheduled and takes over.
 
+<a id="key-ideas-trigger"></a>
 ### 2.4 How the trigger starts and stops shooting
 
 - **Trigger pressed:** cancel `home` (in case it's still running), then schedule `shoot`.
@@ -84,6 +91,7 @@ Cancelling `shoot` should stop every command inside it, and `turret.trackCommand
 
 **Cleanup never depends on `end` alone.** `home` is built only from **set-state** commands, and it explicitly sets every part: gate closed, flywheel idle, hood home, turret home. So even if an `end` step were missed, `home` puts everything right. The `end` steps are a safety net for other ways a command can stop, like auto or another command taking over.
 
+<a id="key-ideas-aiming"></a>
 ### 2.5 How the turret aims
 
 - **When tracking starts, the turret stays where it is.** If the target is already in view, it locks on straight away. If not, it waits. The operator uses the dpad to turn it toward the target, or in auto the routine turns it first.
@@ -96,6 +104,7 @@ Automatic searching (sweeping back and forth to find the target) is listed in **
 
 ---
 
+<a id="command-trees"></a>
 ## 3. Command trees
 
 Commands are combined with Ivy's groups:
@@ -104,6 +113,7 @@ Commands are combined with Ivy's groups:
 - **parallel(...)**: runs its commands **at the same time**. It finishes when *all* of them finish.
 - **race(...)**: runs its commands at the same time, and stops them **all** as soon as **one** finishes.
 
+<a id="shoot-tree"></a>
 ### 3.1 The shoot tree (trigger held)
 
 ```mermaid
@@ -136,6 +146,7 @@ How it maps to the shooting steps:
 
 `feedBalls` finishes once the gate is open. The rest of the tree keeps running until the trigger is released. Closing the gate between shots is a possible later improvement (section 9).
 
+<a id="home-tree"></a>
 ### 3.2 The home tree (trigger released)
 
 ```mermaid
@@ -152,6 +163,7 @@ The gate closes **first**, so no ball feeds while things move. Then the flywheel
 
 **Why does `shoot` also close the gate, if `home` already did?** After a normal release it's already closed, and `gate.set(false)` does nothing when the gate is already closed, so it costs nothing. It keeps `shoot` safe on its own, without depending on what ran before it. For example, an auto routine might have opened the gate for something else, or a test OpMode might schedule `shoot` without `home`.
 
+<a id="auto"></a>
 ### 3.3 Auto
 
 In auto there's no trigger or operator, so the routine does two things the operator would do:
@@ -170,6 +182,7 @@ flowchart TD
 
 The `race` runs `shoot` until the timer runs out, then stops it. `home` then puts everything away. A typical auto step looks like: drive to a spot, `turret.turnToCommand(angle)`, `autoShoot(3)`, drive on.
 
+<a id="all-commands"></a>
 ### 3.4 All the commands
 
 | Command | Lives in | Kind | Finishes when | Requires |
@@ -189,6 +202,7 @@ The `race` runs `shoot` until the timer runs out, then stops it. `home` then put
 
 Commands that run **at the same time** inside a tree never require the same part, so they never knock each other out.
 
+<a id="auto-to-teleop"></a>
 ### 3.5 Getting from auto to TeleOp
 
 The turret's angle comes from its motor encoder, so the code needs to know which encoder count means "home". That's set by **resetting the encoder to 0 while the turret is at home**.
@@ -216,6 +230,7 @@ This means TeleOp doesn't need to know whether **auto** ran, only whether **anyt
 
 ---
 
+<a id="class-diagram"></a>
 ## 4. Class Diagram
 
 ```mermaid
@@ -361,6 +376,7 @@ classDiagram
 
 ---
 
+<a id="state-diagrams"></a>
 ## 5. State Diagrams
 
 ### 5.1 Turret modes
@@ -409,6 +425,7 @@ stateDiagram-v2
 
 ---
 
+<a id="sequence-diagrams"></a>
 ## 6. Sequence Diagrams
 
 ### 6.1 Trigger pressed → lock → shooting
@@ -509,6 +526,7 @@ sequenceDiagram
 
 ---
 
+<a id="build-guide"></a>
 ## 7. Build guide (pseudo code)
 
 This section is a set of **tasks**, one per class. Each task tells you:
@@ -520,6 +538,7 @@ This section is a set of **tasks**, one per class. Each task tells you:
 
 Writing the Java is up to you, but **Appendix A** shows example code for each new pattern. Do the tasks **in order**, because later tasks use the earlier classes. Use the diagrams above to see how everything connects.
 
+<a id="ivy"></a>
 ### 7.0 Ivy in one minute
 
 - A **command** is a job the robot does. Every command has four parts:
@@ -548,6 +567,7 @@ Writing the Java is up to you, but **Appendix A** shows example code for each ne
 
 ---
 
+<a id="task-1"></a>
 ### Task 1: Constants (`globals/Constants.java`)
 
 Add these named numbers. Most need to be measured or tuned on the real robot. Put the starting value in, and add a comment saying "TUNE" until it has been checked.
@@ -605,6 +625,7 @@ All values should be `double`. Servo positions are fractions between 0 and 1.
 
 ---
 
+<a id="task-2"></a>
 ### Task 2: Gate (`subsystems/Gate.java`)
 
 The gate already has `open()` and `close()`. You're adding a way to set it from true/false without sending the servo the same position over and over, and two set-state commands.
@@ -630,6 +651,7 @@ The gate already has `open()` and `close()`. You're adding a way to set it from 
 
 ---
 
+<a id="task-3"></a>
 ### Task 3: Hood (`subsystems/Hood.java`, new)
 
 Move the hood servo out of `Turret` into its own class. The hood just sits at whatever position it was last given.
@@ -664,6 +686,7 @@ Move the hood servo out of `Turret` into its own class. The hood just sits at wh
 
 ---
 
+<a id="task-4"></a>
 ### Task 4: Limelight (`subsystems/Limelight.java`)
 
 The Limelight class is the **only** place that reads the camera. Once per loop, its periodic reads the latest result, **picks which tag to use**, and saves that tag's numbers in fields. Everything else (the turret, `aimShot`) just asks for those saved numbers. That way every part of the robot uses the same tag from the same frame.
@@ -716,6 +739,7 @@ Make sure only **one** `Limelight` is ever created (in `Robot`), and that `start
 
 ---
 
+<a id="task-5"></a>
 ### Task 5: Shooter / flywheel (`subsystems/Shooter.java`)
 
 The flywheel only needs to remember **one number**: the speed it should be going, `targetRPM`. Commands change it, and `periodic()` powers the motor to reach it. There's no need for a mode enum: the target speed *is* its state. (See Appendix A.4.)
@@ -763,6 +787,7 @@ If `FLYWHEEL_IDLE_RPM` is 0, idling gives power 0, and the float setting makes t
 
 ---
 
+<a id="task-6"></a>
 ### Task 6: Turret (`subsystems/Turret.java`)
 
 The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands change them, and `periodic()` drives the motor. The turret is **given** the Limelight in its constructor; it doesn't create its own. Read section 2.5 first, and see Appendix A.1 for example code.
@@ -859,6 +884,7 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 
 ---
 
+<a id="task-7"></a>
 ### Task 7: Turret calibration OpMode (`Opmode/TurretCalibrationOpMode.java`, new)
 
 A TeleOp just for the turret. Use it to check `TURRET_TICKS_PER_DEG`, test the angle limits, and find which way is positive, so the left and right presets are the right way round.
@@ -889,6 +915,7 @@ It reads the gamepad directly. It doesn't use `Robot`, `Bindings` or the shoot c
 
 ---
 
+<a id="task-8"></a>
 ### Task 8: ShotTable (`subsystems/ShotTable.java`, new)
 
 Turns the Limelight's smoothed `ty` into a flywheel speed and a hood position.
@@ -921,6 +948,7 @@ It doesn't matter whether `ty` goes up or down as you move away. The `TreeMap` s
 
 ---
 
+<a id="task-9"></a>
 ### Task 9: ShootingCommands (`commands/ShootingCommands.java`, new)
 
 This is a **factory class**: a class of static methods that **make** commands. It has no fields and is never created with `new`. Each method takes the `Robot`, so it can reach every part, and returns a new `Command`. See Appendix A.7.
@@ -981,6 +1009,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 
 ---
 
+<a id="task-10"></a>
 ### Task 10: Wiring it together
 
 `Robot` only creates the parts and binds the buttons. No command logic goes here.
@@ -1025,6 +1054,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 
 ---
 
+<a id="tuning"></a>
 ## 8. Tuning order
 
 - [ ] Find the servo numbers (`GATE_*`, `HOOD_*`) with the servo tuning OpMode.
@@ -1039,6 +1069,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 
 ---
 
+<a id="later"></a>
 ## 9. Later improvements
 
 These aren't needed to get shooting working. Try them if testing shows a need.
@@ -1052,12 +1083,14 @@ These aren't needed to get shooting working. Try them if testing shows a need.
 
 ---
 
+<a id="appendix-a"></a>
 ## Appendix A – Example code for the patterns
 
 These examples show **how** the patterns in this design look in Java. They are **not** complete classes. Use them as a guide while you write the tasks.
 
 Method names for SolversLib (`MotorEx`, `PIDController`) and the Limelight are written the way they appear in the current code. Check them against the libraries if something doesn't compile.
 
+<a id="a1"></a>
 ### A.1 A mode enum, and a periodic that acts on it (Turret)
 
 ```java
@@ -1126,6 +1159,7 @@ switch (mode) {
 }
 ```
 
+<a id="a2"></a>
 ### A.2 A set-state command (finishes right away, or waits)
 
 ```java
@@ -1151,6 +1185,7 @@ public Command homeCommand() {
 }
 ```
 
+<a id="a3"></a>
 ### A.3 A while-running command, and a setting command
 
 ```java
@@ -1173,6 +1208,7 @@ public Command presetCommand(double deg) {
 }
 ```
 
+<a id="a4"></a>
 ### A.4 When a number is the state (Shooter)
 
 The flywheel doesn't need an enum. Its whole state is one number:
@@ -1198,6 +1234,7 @@ public Command periodic() {
 }
 ```
 
+<a id="a5"></a>
 ### A.5 A static field that survives between OpModes
 
 ```java
@@ -1221,6 +1258,7 @@ public class Turret {
 }
 ```
 
+<a id="a6"></a>
 ### A.6 Using each camera frame only once
 
 ```java
@@ -1246,6 +1284,7 @@ public boolean isLocked() {
 }
 ```
 
+<a id="a7"></a>
 ### A.7 A factory that builds command trees
 
 ```java
@@ -1293,6 +1332,7 @@ public final class ShootingCommands {
 }
 ```
 
+<a id="a8"></a>
 ### A.8 Picking the closest tag, and sticking with it (Limelight)
 
 ```java
@@ -1336,6 +1376,7 @@ private void pickTag(List<LLResultTypes.FiducialResult> tags) {
 
 ---
 
+<a id="appendix-b"></a>
 ## Appendix B – Loop by loop
 
 These tables show what the turret and flywheel periodics do, one loop at a time. Each loop is about 20 milliseconds. To keep the numbers simple, the camera sends a new frame every **other** loop.

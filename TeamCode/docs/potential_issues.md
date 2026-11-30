@@ -6,8 +6,10 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="part-1"></a>
 ## Part 1 – Bugs that stop things from working
 
+<a id="issue-1"></a>
 ### 1. Button presses never do anything
 **Where:** `Opmode/IvyManualOpMode.java`, and `controls/Bindings.java`
 
@@ -19,6 +21,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-1b"></a>
 ### 1b. Telemetry never shows anything
 **Where:** `Opmode/IvyManualOpMode.java` and `Opmode/IvyAutoOpMode.java`
 
@@ -30,6 +33,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-2"></a>
 ### 2. The flywheel target speed is never saved
 **Where:** `subsystems/Shooter.java`, the `setRPM` method
 
@@ -41,6 +45,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-3"></a>
 ### 3. The flywheel speed math uses the wrong number
 **Where:** `subsystems/Shooter.java`, and `linearDistance` and `time` in `globals/Constants.java`
 
@@ -56,6 +61,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-3b"></a>
 ### 3b. The flywheel brakes when it stops
 **Where:** `subsystems/Shooter.java`, the `stop` method
 
@@ -67,6 +73,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-4"></a>
 ### 4. The turret aims with the wrong Limelight angle
 **Where:** `subsystems/Limelight.java`, the `getTargetOffset` method
 
@@ -78,6 +85,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-5"></a>
 ### 5. Turret homing doesn't work
 **Where:** `subsystems/Turret.java`, the `goToHome` method
 
@@ -92,6 +100,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-6"></a>
 ### 6. The turret's PID gains are zero
 **Where:** `globals/Constants.java`, `TURRET_KP` and `TURRET_KD`
 
@@ -103,6 +112,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-7"></a>
 ### 7. Gate open and closed are the same position
 **Where:** `globals/Constants.java`, `GATE_OPEN` and `GATE_CLOSED`
 
@@ -114,6 +124,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-8"></a>
 ### 8. Servo positions are stored as whole numbers
 **Where:** `globals/Constants.java`, `HOOD_HOME`, `GATE_*` and `KICKER_*`
 
@@ -125,6 +136,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-9"></a>
 ### 9. The shooter parts are never created
 **Where:** `globals/Robot.java`
 
@@ -136,6 +148,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-9b"></a>
 ### 9b. The alliance color is fixed to blue
 **Where:** `globals/Constants.java`, `ALLIANCE_COLOR`
 
@@ -147,6 +160,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-10"></a>
 ### 10. The auto drive timer starts too early
 **Where:** `subsystems/Drive.java`, the `driveForward` method
 
@@ -158,8 +172,10 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="part-2"></a>
 ## Part 2 – Safety
 
+<a id="issue-11"></a>
 ### 11. Nothing stops the turret from over-rotating
 **Where:** `subsystems/Turret.java`
 
@@ -175,6 +191,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="issue-12"></a>
 ### 12. The driver's right trigger already has a job
 **Where:** `subsystems/Drive.java` and `controls/Bindings.java`
 
@@ -184,6 +201,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 ---
 
+<a id="part-3"></a>
 ## Part 3 – The `Button` toggle
 
 **Where:** `controls/Button.java` (`toggleWhenPressed` and `update`), and `controls/Bindings.java`
@@ -208,9 +226,11 @@ If you uncomment them, this is what happens:
 
 **Check when you uncomment:** the old intake code writes `instant(...).requiring(this)`. Ivy's docs only show `.requiring(...)` on commands made with `Command.build()`. If the `instant` version doesn't compile, build those commands with the command builder instead: do the work in the start step and declare the intake as the requirement.
 
+<a id="issue-13"></a>
 ### 13. Toggles never fire because of issue 1
 Until `Bindings.update()` is called every loop, no toggle will ever run. Fix issue 1 first, then test toggles.
 
+<a id="issue-14"></a>
 ### 14. Each call to a `Bindings` getter makes a brand-new button
 **Problem:** Every call like `getDriverRightBumper()` creates a **new** `Button` object, with its own memory of "last state" and "toggled".
 
@@ -218,6 +238,7 @@ Until `Bindings.update()` is called every loop, no toggle will ever run. Fix iss
 
 **How to fix:** Create each button only once and reuse it. For example, store it in a field the first time it's asked for, and return the stored one after that. Or call each getter only once in `bindCommands` and chain all the bindings onto it.
 
+<a id="issue-15"></a>
 ### 15. The toggle only remembers its own presses, not what the robot is actually doing
 **Problem:** The toggle tracks "have I been pressed an odd or even number of times?" It doesn't know whether the intake is really running.
 
@@ -239,6 +260,7 @@ The driver has to press it twice to get the intake running. The same happens if 
 
 With the first fix, intake → vomit → intake takes three presses, as the driver expects.
 
+<a id="issue-15b"></a>
 ### 15b. Does giving the commands requirements and priorities fix the toggle?
 A natural idea is to make the intake and vomit commands both require the intake subsystem, and give one a higher priority. **Part of that idea is good, and part of it makes things worse. Neither part fixes the toggle.**
 
@@ -252,6 +274,7 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 **Rule of thumb:** keep commands for the same mechanism at the **same priority**, all requiring that mechanism. Save higher priorities for things that truly must not be interrupted, like a safety stop or an auto routine that can't be cut short.
 
+<a id="issue-16"></a>
 ### 16. "Toggle off" doesn't cancel the "on" command
 **Problem:** On the second press, the toggle **schedules the "off" command**. It does not cancel the "on" command.
 
@@ -259,6 +282,7 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 **How to fix:** Make sure every command that controls a motor or servo declares that subsystem with `.requiring(...)`. Or add a toggle version that cancels the "on" command on the second press instead of scheduling a second command.
 
+<a id="issue-17"></a>
 ### 17. The same command object is scheduled again and again
 **Problem:** The `Command` versions of `whenPressed`, `whenReleased` and `toggleWhenPressed` save **one** command object and schedule that same object every time.
 
@@ -266,6 +290,7 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 **How to fix:** Reset any saved data in the command's start step. Or change `Button` to accept a "command maker" (a `Supplier<Command>`) and build a fresh command on each press.
 
+<a id="issue-18"></a>
 ### 18. Smaller things to know
 - `toggled` flips on **every** press, even if the button has no toggle bindings. That's harmless, but good to know when debugging.
 - If a button is already held down when the OpMode starts, the first `update()` counts it as a new press.
@@ -273,8 +298,10 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 ---
 
+<a id="part-4"></a>
 ## Part 4 – Clean-up and design
 
+<a id="issue-19"></a>
 ### 19. Two command frameworks are mixed together
 **Where:** `Shooter` extends SolversLib's `SubsystemBase`. `Turret`, `Limelight` and `Otos` import it. Several old files in `commands/` use SolversLib commands.
 
@@ -284,6 +311,7 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 **How to fix:** Remove `extends SubsystemBase` and the unused imports. It's fine to keep using SolversLib for **hardware** classes like `MotorEx`, `ServoEx` and `PIDController`. Just don't use it for commands. Delete or finish the empty and commented-out command files (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`).
 
+<a id="issue-20"></a>
 ### 20. The hood lives inside the turret
 **Where:** `subsystems/Turret.java`
 
@@ -293,6 +321,7 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 **How to fix:** Move the hood into its own `Hood` class with set-position and go-home methods.
 
+<a id="issue-21"></a>
 ### 21. The turret creates its own Limelight
 **Where:** `subsystems/Turret.java` constructor
 
@@ -300,6 +329,7 @@ A natural idea is to make the intake and vomit commands both require the intake 
 
 **How to fix:** Create the `Limelight` once in `Robot` and pass it to anything that needs it.
 
+<a id="issue-22"></a>
 ### 22. Unclear names and comments
 - `lastAppliedPower` and `isLockedOn()` have comments saying "I have no idea what this does". Ask the person who wrote them, or replace them with a clear comment once you work it out. Code comments should explain *why*, so the next student isn't stuck.
 - `linearDistance` and `time` don't describe what they are (see issue 3).

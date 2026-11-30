@@ -10,6 +10,7 @@ Work through it **in order**. The shot table and the turret both depend on the c
 
 ---
 
+<a id="mounting"></a>
 ## 1. Mounting the camera
 
 - **It rides on the turret**, so it turns with the shooter. That's why `tx` tells the turret how much further to turn.
@@ -18,28 +19,33 @@ Work through it **in order**. The shot table and the turret both depend on the c
 - **Tilt it so the goal's tags are in the middle of the image** from your usual shooting distances.
 - **Once the shot table is built, don't change the mount, the tilt, or the crosshair's up/down position.** The table is keyed on `ty`, so moving the camera up or down makes every row wrong. If you have to change any of these, rebuild the table.
 
+<a id="wiring"></a>
 ## 2. Wiring
 
 - Plug the Limelight into a **USB 3.0 port on the Control Hub**. It's powered over USB, so no other power cable is needed.
 - Use a short, strain-relieved cable.
 - **Leave enough slack for the turret's full range**, -135° to 225°. Turn the turret by hand through its whole range with the robot off, and check that the cable never pulls tight or snags. This is one of the reasons the turret has angle limits.
 
+<a id="firmware"></a>
 ## 3. Firmware
 
 - Update to the latest Limelight OS **before** setting anything up.
 - **A firmware update can reset the pipelines.** Always download your pipeline files first (section 8), so you can load them back.
 
+<a id="robot-config"></a>
 ## 4. Robot configuration
 
 1. On the Driver Station, open **Configure Robot** and scan. The Limelight should appear.
 2. Give it **exactly** the name the code uses. In `globals/Constants.java`, `LIMELIGHT` is `"Limelight"` (capital L). The name in the configuration must match exactly, including capitals.
 3. Save the configuration.
 
+<a id="web-interface"></a>
 ## 5. Opening the web interface
 
 - **On the bench:** plug the Limelight into a laptop over USB and open `http://limelight.local:5801` in a browser.
 - **On the robot:** connect the laptop to the Control Hub's Wi-Fi, and use the address given in Limelight's FTC docs.
 
+<a id="pipelines"></a>
 ## 6. Pipelines
 
 The robot code uses two pipelines, one per alliance. The numbers must match `BLUE_PIPELINE` and `RED_PIPELINE` in `Constants.java`:
@@ -70,6 +76,7 @@ Copy pipeline 0 into slot 1, rename it `red-goal`, and change **only** the ID fi
 
 The ID filter means each pipeline only reports its own alliance's tags. If more than one of those is in view at once, the **code** picks the closest (the one that looks biggest) and sticks with it while it's in view. You don't need to set a sort order in the pipeline for this. See Task 4 in `turret_shoot_command.md`.
 
+<a id="crosshair"></a>
 ## 7. Crosshair
 
 `tx` and `ty` are measured from the **crosshair**, so `tx` = 0 means "the target is on the crosshair". The turret aims by making `tx` 0, so **the crosshair must mark where the shooter actually shoots**.
@@ -81,11 +88,13 @@ The ID filter means each pipeline only reports its own alliance's tags. If more 
 
 Only adjust the crosshair **left and right** for aiming. Moving it up or down changes `ty`, which would break the shot table.
 
+<a id="backup"></a>
 ## 8. Save and back up
 
 - **Download each pipeline file** from the web interface and **commit them to the team GitHub**, next to the code.
 - Do this every time you change a pipeline. If firmware resets the camera, or you swap to a spare Limelight, you can load the files back and get exactly the same behavior.
 
+<a id="testing"></a>
 ## 9. Testing it
 
 1. **Start with the SDK's sample.** The FTC SDK includes a Limelight test OpMode, `SensorLimelight3A`, in the samples folder. Copy it into TeamCode and change the device name it uses to match your configuration (the sample uses `"limelight"`; ours is `"Limelight"`). It shows each tag's ID and angles on telemetry.
@@ -94,6 +103,7 @@ Only adjust the crosshair **left and right** for aiming. Moving it up or down ch
 
 **Remember:** the code must call `start()` on the Limelight, or it never gets any results.
 
+<a id="alliance"></a>
 ## 10. Choosing the alliance
 
 The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`. Right now it's fixed to blue, so the team needs a way to set it before each match. Options:
@@ -103,6 +113,7 @@ The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`. Right now
 
 *(To be decided by the team.)* Whichever you choose, the pipeline must be switched **after** the alliance is set.
 
+<a id="troubleshooting"></a>
 ## 11. Troubleshooting
 
 | Problem | Check |
@@ -116,6 +127,7 @@ The code picks the pipeline from `ALLIANCE_COLOR` in `Constants.java`. Right now
 | Wrong results just after switching pipelines | The code should ignore frames from the old pipeline (Task 4, step 2). |
 | Pipelines disappeared | A firmware update may have reset them. Load the backed-up files (section 8). |
 
+<a id="checklist"></a>
 ## Checklist
 
 - [ ] Camera mounted rigidly on the turret, pointing with the shooter

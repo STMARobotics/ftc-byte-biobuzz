@@ -1,0 +1,482 @@
+# Turret Shooter Task List
+
+This is the to-do list for building the turret shooter. It breaks the work into **tasks**, mostly one per class, so each one can be assigned to a person and checked off when it's done.
+
+Each task says **what to read**, **what to do**, and **how to know it's done**. The details live in the other docs in this folder, and this list links straight to the right section.
+
+| Doc | What it's for |
+|---|---|
+| [turret_shoot_command.md](turret_shoot_command.md) | The design: how everything fits together, plus a build guide for each class |
+| [potential_issues.md](potential_issues.md) | Problems in the current code, and how to fix them |
+| [limelight_setup.md](limelight_setup.md) | Setting up the Limelight camera itself |
+
+---
+
+## How to use this list
+
+- **Find your tasks** in the summary below. Each task shows who it's assigned to.
+- **Check things off as you finish them.** In GitHub, open this file, click the pencil (edit) icon, and change `- [ ]` to `- [x]`. Then commit the change.
+- **Only check off a step once it's tested**, not just written.
+- **One branch per task.** Name it after the task, like `t06-gate`. When the task is done, open a pull request and ask someone to look it over.
+- **Stuck for more than 30 minutes? Ask.** That's normal, especially on Turret and ShootingCommands.
+- **To reassign a task,** change the name next to it in the summary and in the task itself.
+
+---
+
+## Summary
+
+| Task | What | Files | Needs first | Assigned to |
+|---|---|---|---|---|
+| T00 | Read the design and get set up | – | – | Mollie (@molliemur) |
+| T01 | Fix the OpMode loops | `IvyManualOpMode`, `IvyAutoOpMode` | T00 | Mollie (@molliemur) |
+| T02 | Constants | `Constants` | T00 | Mollie (@molliemur) |
+| T03 | Class skeletons | new subsystem and command files | T02 | Mollie (@molliemur) |
+| T04 | Servo tuning OpMode | new OpMode | T02 | Mollie (@molliemur) |
+| T05 | Limelight camera setup | (camera and web interface) | tag IDs from the game manual | Mollie (@molliemur) |
+| T06 | Gate | `Gate` | T03, T04 | Mollie (@molliemur) |
+| T07 | Hood | `Hood` | T03, T04 | Mollie (@molliemur) |
+| T08 | Limelight class | `Limelight` | T03, T05 | Mollie (@molliemur) |
+| T09 | Shooter (flywheel) | `Shooter` | T03 | Mollie (@molliemur) |
+| T10 | Turret | `Turret` | T03, T08 | Mollie (@molliemur) |
+| T11 | Turret calibration OpMode | new OpMode | T10 | Mollie (@molliemur) |
+| T12 | Shot table (code) | `ShotTable` | T03 | Mollie (@molliemur) |
+| T13 | Bindings | `Bindings` | T00 | Mollie (@molliemur) |
+| T14 | ShootingCommands | `ShootingCommands` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
+| T15 | Wiring it together | `Robot`, OpModes | T01, T13, T14, alliance decision | Mollie (@molliemur) |
+| T16 | Tuning and filling the shot table | `Constants`, `ShotTable` | T15 | Mollie (@molliemur) |
+| T17 | Full robot test | – | T16 | Mollie (@molliemur) |
+| T18 | Clean-up | legacy files | T17 | Mollie (@molliemur) |
+
+**Progress:**
+
+- [ ] T00 Read the design and get set up
+- [ ] T01 Fix the OpMode loops
+- [ ] T02 Constants
+- [ ] T03 Class skeletons
+- [ ] T04 Servo tuning OpMode
+- [ ] T05 Limelight camera setup
+- [ ] T06 Gate
+- [ ] T07 Hood
+- [ ] T08 Limelight class
+- [ ] T09 Shooter (flywheel)
+- [ ] T10 Turret
+- [ ] T11 Turret calibration OpMode
+- [ ] T12 Shot table (code)
+- [ ] T13 Bindings
+- [ ] T14 ShootingCommands
+- [ ] T15 Wiring it together
+- [ ] T16 Tuning and filling the shot table
+- [ ] T17 Full robot test
+- [ ] T18 Clean-up
+
+### What can happen at the same time
+
+An arrow means "must be done before". Tasks on the same level with no arrow between them can be worked on **at the same time** by different people.
+
+```mermaid
+flowchart LR
+    T00[T00 Read + setup] --> T01[T01 OpMode loops]
+    T00 --> T02[T02 Constants]
+    T00 --> T13[T13 Bindings]
+    T02 --> T03[T03 Skeletons]
+    T02 --> T04[T04 Servo tuning OpMode]
+    T05[T05 Limelight camera setup]
+    T03 --> T06[T06 Gate]
+    T04 --> T06
+    T03 --> T07[T07 Hood]
+    T04 --> T07
+    T03 --> T08[T08 Limelight class]
+    T05 --> T08
+    T03 --> T09[T09 Shooter]
+    T03 --> T12[T12 Shot table code]
+    T08 --> T10[T10 Turret]
+    T10 --> T11[T11 Calibration OpMode]
+    T03 --> T14[T14 ShootingCommands]
+    T01 --> T15[T15 Wiring]
+    T13 --> T15
+    T14 --> T15
+    T06 --> T15
+    T07 --> T15
+    T09 --> T15
+    T11 --> T15
+    T12 --> T15
+    T15 --> T16[T16 Tuning + shot table]
+    T16 --> T17[T17 Full test]
+    T17 --> T18[T18 Clean-up]
+```
+
+**Why T03 matters:** once the skeletons exist, every class has its methods (even if they're empty), so the code **compiles**. People can then write Gate, Hood, Shooter, ShotTable and ShootingCommands at the same time without waiting for each other.
+
+---
+
+## Open decisions
+
+These need an answer from the team. Some tasks can't finish until they're decided.
+
+- [ ] **How does the drive team choose the alliance (red or blue)?** Blocks T15. Options are in [limelight_setup.md → Choosing the alliance](limelight_setup.md#alliance).
+- [ ] **What are the goal AprilTag IDs and the tag size?** From the game manual. Blocks T05.
+- [ ] **Which hood servo are we using?** Until then, `Hood.isAtTarget()` stays a stub. See [Task 3](turret_shoot_command.md#task-3).
+- [ ] **Do we want a manual "re-zero turret" button for practice?** Optional. It would let someone fix the turret's zero without restarting, if they forget to put it at home after deploying code. See [Getting from auto to TeleOp](turret_shoot_command.md#auto-to-teleop).
+
+---
+
+## T00 – Read the design and get set up
+
+**Assigned to:** Mollie (@molliemur)
+
+Everyone working on the shooter should do this first.
+
+**Read:**
+- [ ] [What it does](turret_shoot_command.md#what-it-does) and [How this fits the existing code](turret_shoot_command.md#fits)
+- [ ] [Key ideas 2.1–2.4](turret_shoot_command.md#key-ideas): subsystems with state, the three kinds of commands, how commands end, how the trigger works
+- [ ] [Ivy in one minute](turret_shoot_command.md#ivy)
+- [ ] [The shoot tree](turret_shoot_command.md#shoot-tree) and [the home tree](turret_shoot_command.md#home-tree)
+- [ ] Look over the [class diagram](turret_shoot_command.md#class-diagram). It shows every class and method you'll build.
+- [ ] Skim [Appendix A](turret_shoot_command.md#appendix-a) (example code) and [Appendix B](turret_shoot_command.md#appendix-b) (loop by loop)
+
+**Set up:**
+- [ ] Pull the latest code and make sure it builds in Android Studio
+- [ ] Deploy it to the robot once, and run `IvyManualOpMode` to make sure driving works
+
+**Done when:** you can explain to someone else what `periodic()` does and why `trackCommand` needs an `end` step.
+
+---
+
+## T01 – Fix the OpMode loops
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `Opmode/IvyManualOpMode.java`, `Opmode/IvyAutoOpMode.java`
+**Read:** [Issue 1](potential_issues.md#issue-1), [Issue 1b](potential_issues.md#issue-1b)
+
+This is a small task, but everything else needs it. Without it, no button works and no telemetry shows.
+
+- [ ] In TeleOp, call `Bindings.update()` every loop, before `Scheduler.execute()`
+- [ ] In both OpModes, call `telemetry.update()` every loop, after `Scheduler.execute()`
+
+**Done when:**
+- [ ] Telemetry from `drive.periodic()` (heading, motor powers) shows on the Driver Hub while driving
+
+---
+
+## T02 – Constants
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `globals/Constants.java`
+**Read:** [Task 1](turret_shoot_command.md#task-1), [Issue 3](potential_issues.md#issue-3), [Issue 7](potential_issues.md#issue-7), [Issue 8](potential_issues.md#issue-8)
+
+- [ ] Add every constant in the Task 1 tables, using the starting values, each with a `// TUNE` comment
+- [ ] Change the servo positions (`HOOD_HOME`, `GATE_OPEN`, `GATE_CLOSED`, and the kicker ones) from `int` to `double`
+- [ ] Rename `linearDistance` and `time` to clear names (issue 3)
+- [ ] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign.
+
+**Done when:**
+- [ ] The code builds
+- [ ] Every constant still needing a real value has a `// TUNE` comment
+
+---
+
+## T03 – Class skeletons
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/Hood.java`, `subsystems/ShotTable.java`, `commands/ShootingCommands.java` (new), plus `Gate`, `Shooter`, `Turret`, `Limelight` (existing)
+**Read:** [Class diagram](turret_shoot_command.md#class-diagram)
+
+Make every class and method from the class diagram exist, **with empty bodies**, so the code compiles and others can work at the same time.
+
+- [ ] Create the new classes: `Hood`, `ShotTable` (with its `ShotParams` helper) and `ShootingCommands`
+- [ ] Add the `TurretMode` enum to `Turret`
+- [ ] Add every method from the class diagram to every class, with the right name, parameters and return type
+- [ ] Fill each method body with the simplest thing that compiles: return `false`, `0`, or `Command.build()`, and add a `// TODO T##` comment naming the task that will fill it in
+- [ ] Don't change any working behavior yet
+
+**Done when:**
+- [ ] The code builds
+- [ ] Every method in the class diagram exists
+
+---
+
+## T04 – Servo tuning OpMode
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** new `Opmode/ServoTuningOpMode.java`
+**Read:** the tip at the start of [Task 1](turret_shoot_command.md#task-1)
+
+A small TeleOp for finding servo positions safely.
+
+- [ ] Choose which servo to move (for example, A for gate, B for hood)
+- [ ] Dpad up and down nudge the chosen servo by 0.01
+- [ ] Telemetry shows which servo is chosen and its position
+- [ ] Find and write down: `GATE_OPEN`, `GATE_CLOSED`, `HOOD_HOME`, `HOOD_MIN`, `HOOD_MAX`
+- [ ] Put those numbers into `Constants.java`
+
+**Done when:**
+- [ ] All five numbers are in `Constants.java`, and none of them makes a servo press against anything
+
+---
+
+## T05 – Limelight camera setup
+
+**Assigned to:** Mollie (@molliemur)
+**Read:** all of [limelight_setup.md](limelight_setup.md)
+
+This is mostly hardware and the Limelight web interface, not code. Follow the setup doc's [checklist](limelight_setup.md#checklist):
+
+- [ ] [Mount](limelight_setup.md#mounting) and [wire](limelight_setup.md#wiring) the camera, with cable slack for the full turret range
+- [ ] [Update the firmware](limelight_setup.md#firmware)
+- [ ] [Add it to the robot configuration](limelight_setup.md#robot-config) with the name `Limelight`
+- [ ] [Set up pipeline 0 (blue) and pipeline 1 (red)](limelight_setup.md#pipelines) with the goal tag ID filters
+- [ ] [Back up the pipeline files](limelight_setup.md#backup) to GitHub
+- [ ] [Test with the SDK sample](limelight_setup.md#testing)
+
+The crosshair step needs the turret working, so it's done in T11.
+
+**Done when:**
+- [ ] The SDK sample shows only blue's tags on pipeline 0, and only red's on pipeline 1
+
+---
+
+## T06 – Gate
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/Gate.java`
+**Read:** [Task 2](turret_shoot_command.md#task-2), [Appendix A.2](turret_shoot_command.md#a2)
+
+- [ ] Constructor sends `GATE_CLOSED` straight to the servo
+- [ ] `isOpen` field and `set(boolean)`
+- [ ] `open()` and `close()` call `set`
+- [ ] `openCommand()` and `closeCommand()`
+
+**Done when:**
+- [ ] The Task 2 check passes (test buttons open and close the gate)
+
+---
+
+## T07 – Hood
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/Hood.java`, `subsystems/Turret.java` (remove the hood from it)
+**Read:** [Task 3](turret_shoot_command.md#task-3), [Issue 20](potential_issues.md#issue-20)
+
+- [ ] Move the hood servo out of `Turret` into `Hood`
+- [ ] Constructor sends `HOOD_HOME` straight to the servo
+- [ ] `setPosition`, keeping the position between `HOOD_MIN` and `HOOD_MAX`
+- [ ] `hoodToHome()` and `homeCommand()`
+- [ ] `isAtTarget()` as a stub that returns true, with a `// TODO` comment
+
+**Done when:**
+- [ ] The Task 3 check passes (the hood moves to min, max and home)
+
+---
+
+## T08 – Limelight class
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/Limelight.java`
+**Read:** [Task 4](turret_shoot_command.md#task-4), [Key idea 2.5](turret_shoot_command.md#key-ideas-aiming), [Appendix A.8](turret_shoot_command.md#a8), [Issue 4](potential_issues.md#issue-4)
+
+- [ ] Fields for the chosen tag (`hasTarget`, `tagId`, `tx`, `ty`, `area`, `frameTime`) and the smoothing
+- [ ] `pipelineSwitcher` saves `expectedPipeline` and clears the target
+- [ ] `periodic()`:
+  - [ ] ignores bad results and results from the old pipeline
+  - [ ] skips repeated frames
+  - [ ] picks the closest tag, and sticks with it
+  - [ ] smooths `ty`
+  - [ ] adds telemetry
+- [ ] Simple getters
+
+**Done when:**
+- [ ] The Task 4 checks pass
+- [ ] You've written down whether `tx` is positive when the target is to the right (T10 needs this)
+
+---
+
+## T09 – Shooter (flywheel)
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/Shooter.java`
+**Read:** [Task 5](turret_shoot_command.md#task-5), [Appendix A.4](turret_shoot_command.md#a4), [Issue 2](potential_issues.md#issue-2), [Issue 3](potential_issues.md#issue-3), [Issue 3b](potential_issues.md#issue-3b), [Issue 19](potential_issues.md#issue-19)
+
+- [ ] Remove `extends SubsystemBase`
+- [ ] Constructor: plain power mode, **float** at zero power, battery voltage sensor
+- [ ] `setRPM` (field on the left of the `=`), `idle()`, `getRPM()`, `isFlywheelReady()`
+- [ ] `spinUpCommand()` and `idleCommand()`
+- [ ] `periodic()` with feedforward plus correction, battery adjustment, and power that's never negative
+
+**Done when:**
+- [ ] The Task 5 check passes: it holds about 3000 RPM, and coasts down on idle
+
+---
+
+## T10 – Turret
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/Turret.java`
+**Read:** [Task 6](turret_shoot_command.md#task-6), [Key idea 2.5](turret_shoot_command.md#key-ideas-aiming), [Getting from auto to TeleOp](turret_shoot_command.md#auto-to-teleop), [Appendix A.1](turret_shoot_command.md#a1), [A.3](turret_shoot_command.md#a3), [A.5](turret_shoot_command.md#a5), [A.6](turret_shoot_command.md#a6), [Appendix B.1](turret_shoot_command.md#b1-turret-trigger-pressed-with-the-target-in-view), [Issues 5](potential_issues.md#issue-5), [6](potential_issues.md#issue-6), [11](potential_issues.md#issue-11), [21](potential_issues.md#issue-21)
+
+This is the biggest task. Take it one step at a time.
+
+- [ ] Remove the hood and the Limelight creation from `Turret`, and the unused `SubsystemBase` import
+- [ ] Constructor takes the `Limelight`, and uses the static `encoderZeroed` rule
+- [ ] `getAngleDeg()` and `wrap()`
+- [ ] `setTargetAngle`, `hold`, `startTracking`, `usePreset`
+- [ ] `atTarget`, `isLocked`, `isAimed`, `getMode`, `getTargetDeg`
+- [ ] `periodic()`: tracking with each frame used once, then the PID with the **angle limits**
+- [ ] `trackCommand()` with its **required** `end` step, `turnToCommand()`, `homeCommand()`, `presetCommand()`
+- [ ] Set a starting `TURRET_KP` (it's 0 now, so the turret won't move)
+
+**Safety:** keep `TURRET_MAX_POWER` low (about 0.3) until the limits have been tested in T11.
+
+**Done when:**
+- [ ] The Task 6 checks pass (after T11 has checked the limits)
+
+---
+
+## T11 – Turret calibration OpMode
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** new `Opmode/TurretCalibrationOpMode.java`
+**Read:** [Task 7](turret_shoot_command.md#task-7), [limelight_setup.md → Crosshair](limelight_setup.md#crosshair)
+
+- [ ] Build the OpMode as described in Task 7
+- [ ] Check `TURRET_TICKS_PER_DEG` with the 90° button, and fix it if needed
+- [ ] Check that the turret stops at -135° and 225°
+- [ ] Set the left/right preset signs
+- [ ] Set the Limelight crosshair left/right, so `tx` is 0 when the shooter is lined up (both pipelines)
+
+**Done when:**
+- [ ] 90° really is 90°, the limits hold, and the presets point the right way
+
+---
+
+## T12 – Shot table (code)
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `subsystems/ShotTable.java`
+**Read:** [Task 8](turret_shoot_command.md#task-8)
+
+Only the code. Filling in the real numbers is T16.
+
+- [ ] `ShotParams` helper class
+- [ ] `TreeMap` field, filled with a few made-up rows for testing
+- [ ] `lookup()` with clamping and blending
+
+**Done when:**
+- [ ] The Task 8 check passes: an exact row, a halfway value, and both ends give the right answers
+
+---
+
+## T13 – Bindings
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `controls/Bindings.java`
+**Read:** [Task 10 → Bindings](turret_shoot_command.md#task-10), [Issue 12](potential_issues.md#issue-12)
+
+- [ ] `getOperatorRightTriggerButton()` (pressed when the trigger is past 0.5)
+- [ ] Four operator dpad buttons
+
+**Done when:**
+- [ ] A test binding on each new button shows a telemetry message when pressed
+
+---
+
+## T14 – ShootingCommands
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `commands/ShootingCommands.java`
+**Read:** [Task 9](turret_shoot_command.md#task-9), [Command trees](turret_shoot_command.md#command-trees), [Appendix A.7](turret_shoot_command.md#a7)
+
+This can be **written** as soon as T03 is done, because the skeletons compile. It can only be **tested** once the subsystems work.
+
+- [ ] `readyToFire`
+- [ ] `aimShot`
+- [ ] `feedBalls`
+- [ ] `shoot`
+- [ ] `home`
+- [ ] `autoShoot`
+
+**Done when:**
+- [ ] The Task 9 checks pass
+
+---
+
+## T15 – Wiring it together
+
+**Assigned to:** Mollie (@molliemur)
+**Files:** `globals/Robot.java`, `globals/Constants.java` (alliance), OpModes
+**Read:** [Task 10](turret_shoot_command.md#task-10), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
+**Blocked until:** the alliance decision is made (see Open decisions)
+
+- [ ] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table
+- [ ] Choose the alliance the way the team decided, then switch the Limelight pipeline
+- [ ] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
+- [ ] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
+- [ ] Bind the dpad to the turret presets
+
+**Done when:**
+- [ ] The robot starts without errors in TeleOp and auto
+- [ ] The trigger and dpad do something
+
+---
+
+## T16 – Tuning and filling the shot table
+
+**Assigned to:** Mollie (@molliemur)
+**Read:** [Tuning order](turret_shoot_command.md#tuning), [Task 1](turret_shoot_command.md#task-1) (how to find each number), [Task 8 → How to fill the table](turret_shoot_command.md#task-8)
+
+Follow the tuning order:
+
+- [ ] Flywheel `KS`, then `KV`, then `KP`
+- [ ] Turret `KP` and `KD`
+- [ ] Shot table: 5–7 spots on the field, each with `ty`, RPM and hood written down and put in `ShotTable`
+- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table
+- [ ] `FLYWHEEL_RPM_TOLERANCE` and `TURRET_AIM_TOLERANCE_DEG`
+- [ ] Try `FLYWHEEL_IDLE_RPM` at 0, and only raise it if spin-up is too slow
+
+**Done when:**
+- [ ] Shots score reliably from every spot in the table
+- [ ] Every `// TUNE` constant has a tested value
+
+---
+
+## T17 – Full robot test
+
+**Assigned to:** Mollie (@molliemur)
+**Read:** the checks at the end of [Task 10](turret_shoot_command.md#task-10), and [Task 9](turret_shoot_command.md#task-9) for auto
+
+- [ ] Hold the trigger: lock on, spin up, hood moves, gate opens and stays open
+- [ ] Release: gate closes, flywheel coasts, turret and hood go home, turret mode shows `HOLD`
+- [ ] Press again while homing: it goes straight back to shooting
+- [ ] Press and release several times: it behaves the same every time
+- [ ] Dpad presets turn the turret, and work while shooting when not locked
+- [ ] Target out of view: the turret stays still until the dpad points it at the target
+- [ ] Test auto: `turnToCommand` then `autoShoot` shoots and puts everything home
+- [ ] Run auto, then TeleOp **without** turning the robot off: the turret angle is still right
+- [ ] Test on **both** alliances
+
+**Done when:**
+- [ ] Every check above passes
+
+---
+
+## T18 – Clean-up
+
+**Assigned to:** Mollie (@molliemur)
+**Read:** [Issue 10](potential_issues.md#issue-10), [Issue 19](potential_issues.md#issue-19), [Issue 22](potential_issues.md#issue-22)
+
+- [ ] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`)
+- [ ] Remove any SolversLib `SubsystemBase` and other unused imports
+- [ ] Fix the `driveForward` timer (issue 10)
+- [ ] Replace "I don't know what this does" and "made up" comments with real explanations
+- [ ] Update the design docs if anything was built differently from how they describe it
+
+**Done when:**
+- [ ] The code builds with no unused legacy files, and the docs match the code
+
+---
+
+## Not part of this list
+
+These are in the docs but outside the shooter work for now:
+- The `Button` toggle problems ([Part 3 of the issues doc](potential_issues.md#part-3)), which matter for the intake.
+- The kicker.
+- [Later improvements](turret_shoot_command.md#later) to the shooter, like automatic search and closing the gate between shots.
