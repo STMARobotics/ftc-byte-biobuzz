@@ -152,6 +152,8 @@ flowchart TD
 
 The gate closes **first**, so no ball feeds while things move. Then the flywheel, hood and turret go home together.
 
+**Why does `shoot` also close the gate, if `home` already did?** After a normal release it's already closed, and `gate.set(false)` does nothing when the gate is already closed, so it costs nothing. It keeps `shoot` safe on its own, without depending on what ran before it. For example, an auto routine might have opened the gate for something else, or a test OpMode might schedule `shoot` without `home`.
+
 ### 3.3 The auto shoot tree
 
 In auto there's no trigger to release, so the shoot needs a time limit.
@@ -664,6 +666,8 @@ The gate already has `open()` and `close()`. You're adding a way to set it from 
 **Fields:**
 - the gate servo (already there)
 - `isOpen`: true/false, starts as false
+
+**Constructor:** after getting the servo, send `GATE_CLOSED` **straight to the servo**. Don't use `close()` here: `isOpen` already starts as false, so `close()` would see "already closed" and skip sending it, and the gate would start wherever it was left.
 
 **Method `set(boolean open)`** returns nothing. Steps:
 1. If `open` is the same as `isOpen`, return right away. Nothing needs to change.
