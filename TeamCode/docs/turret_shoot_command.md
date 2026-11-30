@@ -992,12 +992,12 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 <a id="shot-tuner"></a>
 #### Filling the table: the shot tuner
 
-The real numbers come from testing shots on the field. That's done with a **shot tuner** that runs in **Pedro's AutoTune web page**, the same page used to tune Pedro Pathing. It's a robot-hosted page: connect a laptop to the robot's Wi-Fi and open `http://192.168.43.1:10158`.
+The real numbers come from testing shots on the field. That's done with a **shot tuner** that runs in **Pedro's AutoTune web page**, the same page used to tune Pedro Pathing. It's a robot-hosted page: connect a laptop to the robot's Wi-Fi and open `http://192.168.43.1:10158`. AutoTune's source code is at [github.com/Pedro-Pathing/AutoTune](https://github.com/Pedro-Pathing/AutoTune).
 
 The shot tuner isn't written by hand. Once the shooter commands and hood work, **generate it with an AI coding assistant**, using the prompt in [Appendix C](#appendix-c). What it does:
 
 1. **The web page asks for an RPM and a hood position.** It fills them in with what the current table would use at this spot, as a starting guess.
-2. **A short test runs on the robot.** The turret tracks the target, and the flywheel and hood go to those settings. The Driver Station shows `ty`, the live RPM, and whether the turret is locked. When everything is steady, the operator presses a button to fire **one** ball, then presses Stop. The test hands back the `ty` at the moment of the shot.
+2. **A short test runs on the robot.** The turret tracks the target, and the flywheel and hood go to those settings. The Driver Station shows `ty`, the live RPM, and whether the turret is locked. When everything is steady, the operator presses a gamepad button to fire **one** ball, then presses Stop on the web page. The test hands back the `ty` at the moment of the shot.
 3. **The web page asks whether it scored.** If yes, it keeps the row (`ty`, RPM, hood). If no, it asks for new numbers and tries again at the same spot.
 4. **Move to the next spot and repeat.** Aim for 5 to 7 spots, from closest to farthest.
 5. **When finished, the page shows the whole table as JSON.** Paste it into `shot_table.json`, commit, and deploy.
@@ -1509,7 +1509,8 @@ and don't invent APIs.
   section 2 "Key ideas", Task 4 (Limelight), Task 5 (Shooter), Task 6 (Turret), Task 8 (ShotTable,
   including "Filling the table: the shot tuner"), and Appendix A (example code).
 - Libraries: Ivy command library (com.pedropathing.ivy), Pedro Pathing with its AutoTune tuning
-  library (com.pedropathing:tuning), SolversLib hardware wrappers, and the FTC SDK Limelight3A classes.
+  library (com.pedropathing:tuning, source at https://github.com/Pedro-Pathing/AutoTune), SolversLib
+  hardware wrappers, and the FTC SDK Limelight3A classes.
 
 ## What already exists (use these; don't rewrite them)
 - subsystems: Shooter (setRPM, idle, getRPM, isFlywheelReady, periodic), Hood (setPosition,
@@ -1521,48 +1522,56 @@ and don't invent APIs.
   and their registration in pedroPathing/Tuning.java with @Tuner static methods.
 If any of these names differ in the actual code, use the actual code and tell me what differed.
 
-## How Pedro AutoTune works (learn it from the existing code, don't guess)
-AutoTune is a web page hosted by the robot (http://192.168.43.1:10158). Study the existing
-Procedure classes in pedroPathing/Procedures before writing anything. From them:
-- A tuner is a class extending com.pedropathing.tuning.autotune.Procedure, with a constructor
-  calling super(name, description), and a run() method.
-- It is registered by a @Tuner static method returning it, like those in pedroPathing/Tuning.java.
-- inputs(title, description) creates a form; fields are added with .s(...) for text, .d(...) for
-  numbers and .i(...) for whole numbers, each with .withDefault(...); awaitInputs(form) waits for
-  the user to submit; field.get() reads the value.
-- runOpMode(...) runs a class extending TuningOpMode<T> on the robot and returns its T result.
-  A TuningOpMode has hardwareMap, telemetry and gamepad1, and uses waitForStart(), isStopRequested()
-  and opModeIsActive(). Its constructor calls super(name, instructions, boolean); copy how the
-  existing tuners use that boolean.
-- result(name, value) shows a result on the page, code(Language.JAVA, text) shows a block of text
-  to copy, abort(message) stops with a message, and log(...) logs.
-Only use methods you can see used in this repo's tuners, or in the Pedro-Pathing/Quickstart repo's
-TeamCode/src/main/java/org/firstinspires/ftc/teamcode/pedro/procedures. If you need something you
-can't find there (for example, a yes/no field), use what exists instead (for example, an .i field
-where 1 = yes and 0 = no). If something can't be done with what you can see, stop and ask.
+## How Pedro AutoTune works
+AutoTune is a web page hosted by the robot (http://192.168.43.1:10158). Its source code is at
+https://github.com/Pedro-Pathing/AutoTune (package com.pedropathing.tuning.autotune, in
+Tuning/src/main/java). Read Procedure.java, Inputs.java, TuningOpMode.java and Tuner.java there, and
+the existing tuners in this repo's pedroPathing/Procedures, before writing anything. The API is:
+- Procedure: extend it, call super(name, description), and implement run().
+  Inside run() you can use:
+  - inputs(title, description) to make a form. Add fields with .s(name) for text, .d(name) for
+    decimals, .i(name) for whole numbers, .b(name) for yes/no, and .e(name, SomeEnum.class) for a
+    choice from an enum. Fields can have .withDefault(value), and number fields can have .min(value)
+    and .max(value), which the page enforces. awaitInputs(form) waits for the user; field.get() reads it.
+  - confirmation(title, message) to show a message and wait for the user to continue.
+  - runOpMode(opMode) to run a TuningOpMode<T> on the robot and get back its T result. It shows the
+    OpMode's name and description and waits for the user to confirm before starting.
+  - result(name, value) to show a result, code(Procedure.Language.JSON, text) to show text to copy
+    (Language also has JAVA and KOTLIN), and abort(message) to stop with a message.
+- TuningOpMode<T>: extend it, call super(name, description, canStop), and implement
+  runTuningOpMode(), which returns T. It is a LinearOpMode, so it has hardwareMap, telemetry, gamepad1,
+  waitForStart(), opModeIsActive(), isStopRequested() and sleep(). With canStop = true the web page
+  shows a Stop button that stops the OpMode. Telemetry shows on the Driver Station, not on the page.
+- Registration: a static method with no parameters, annotated @Tuner (optionally @Tuner(name = "...")),
+  whose declared return type is exactly Procedure. AutoTune finds these in any class. Put ours in
+  pedroPathing/Tuning.java next to the existing ones, for consistency.
+Only use what is in the AutoTune source and the existing tuners. Don't guess at other methods. If
+something can't be done with this API, stop and ask.
 
 ## What to build
 1. A Procedure called "Shot Table Tuner" in pedroPathing/Procedures/ShotTableTuner.java,
-   registered in pedroPathing/Tuning.java.
+   registered with a @Tuner method in pedroPathing/Tuning.java.
 2. A TuningOpMode for one test shot, in the same file or its own file.
 
 ## The tuner's flow
-1. Ask which alliance (whole number: 0 = blue, 1 = red), so the Limelight uses the right pipeline.
+1. Ask which alliance with an enum field: .e("Alliance", Constants.AllianceColor.class). The test
+   shot uses it to pick the Limelight pipeline.
 2. Repeat for each shooting spot:
-   a. Ask for RPM and hood position. Default them to what the CURRENT ShotTable gives for the last
-      measured ty (on the first round, use the table's middle row).
+   a. Ask for RPM (.d, with .min(0) and .max(the highest RPM already in the shot table + 500)) and
+      hood position (.d, with .min(HOOD_MIN) and .max(HOOD_MAX)). Default them to what the CURRENT
+      ShotTable gives for the last measured ty (on the first round, use the table's middle row).
    b. Run the test-shot OpMode with that RPM and hood. It returns the ty at the moment of the shot,
-      or null if no shot was fired or the turret wasn't locked.
-   c. If null, say why on the page and go back to step a.
-   d. Ask "Did it score? (1 = yes, 0 = no)". If yes, keep the row {ty, rpm, hood}. If no, go back to
+      or null if no shot was fired.
+   c. If null, say so with confirmation(...) and go back to step a.
+   d. Ask "Did it score?" with a .b field. If yes, keep the row {ty, rpm, hood}. If no, go back to
       step a at the same spot.
-   e. Ask "Next? (1 = another spot, 0 = finish)".
-3. When finished, show every kept row with result(...), and show the full table as JSON with
-   code(...), in EXACTLY the format of shot_table.json described in Task 8 of turret_shoot_command.md
-   ({"key": "ty", "rows": [{"ty": ..., "rpm": ..., "hood": ...}, ...]}), sorted by ty.
-   The team will paste this JSON into TeamCode/src/main/assets/shot_table.json, commit and deploy.
-   Also save the same JSON on the robot as /sdcard/FIRST/shot_table_tuned.json, as a backup in case
-   the web page is closed by mistake.
+   e. Ask "Tune another spot?" with a .b field. If no, finish.
+3. When finished, show the number of rows with result(...), and show the full table with
+   code(Procedure.Language.JSON, ...), in EXACTLY the format of shot_table.json described in Task 8 of
+   turret_shoot_command.md ({"key": "ty", "rows": [{"ty": ..., "rpm": ..., "hood": ...}, ...]}),
+   sorted by ty. The team will paste this into TeamCode/src/main/assets/shot_table.json, commit and
+   deploy. Also save the same JSON on the robot as /sdcard/FIRST/shot_table_tuned.json, as a backup
+   in case the web page is closed by mistake.
 
 ## The test-shot OpMode
 - Set Constants.OP_MODE_TYPE to TELEOP and call Scheduler.reset() first.
@@ -1579,9 +1588,10 @@ where 1 = yes and 0 = no). If something can't be done with what you can see, sto
 - When the operator presses gamepad1 A while READY: record the filtered ty, open the gate for
   GATE_SINGLE_SHOT_MS milliseconds (add this to Constants with a "TUNE" comment, starting at 300),
   then close it. Pressing A when not READY does nothing except show "Not ready" on telemetry.
-- Allow only one shot per test. After the shot, telemetry says "Shot fired. Press Stop."
-- When Stop is pressed: close the gate, set the Shooter to idle, set the turret to hold, and return
-  the recorded ty (or null if no shot was fired).
+- Allow only one shot per test. After the shot, telemetry says "Shot fired. Press Stop on the web page."
+- Use canStop = true. When stopped: close the gate, set the Shooter to idle, set the turret to hold,
+  and return the recorded ty (or null if no shot was fired). Do the cleanup in a finally block so it
+  also happens if the OpMode is interrupted.
 
 ## Rules
 - Follow the conventions in turret_shoot_command.md section 1 (commands from Command.build() or Ivy
@@ -1589,9 +1599,8 @@ where 1 = yes and 0 = no). If something can't be done with what you can see, sto
 - Don't change how Shooter, Hood, Gate, Limelight, Turret or ShotTable behave. If you must add a
   small method to one of them (for example, a getter), say exactly what you added and why.
 - Keep the code simple and well commented. New programmers will read it.
-- Flywheel safety: never set RPM above the highest RPM already in the shot table plus 500, and
-  reject a typed RPM that is negative or above that limit, explaining why on the page.
-- Hood safety: keep hood positions between HOOD_MIN and HOOD_MAX.
+- Flywheel and hood safety: use the .min/.max limits described in the flow, so the page itself
+  rejects unsafe numbers.
 - Make sure it builds. If you can't build it, say so.
 
 ## When you're done, tell me
