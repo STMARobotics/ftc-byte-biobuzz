@@ -160,11 +160,11 @@ Everyone working on the shooter should do this first.
 
 This is a small task, but everything else needs it. Without it, no button works and no telemetry shows.
 
-- [ ] In TeleOp, call `Bindings.update()` every loop, before `Scheduler.execute()`
-- [ ] In both OpModes, call `telemetry.update()` every loop, after `Scheduler.execute()`
+- [X] In TeleOp, call `Bindings.update()` every loop, before `Scheduler.execute()`
+- [X] In both OpModes, call `telemetry.update()` every loop, after `Scheduler.execute()`
 
 **Done when:**
-- [ ] Telemetry from `drive.periodic()` (heading, motor powers) shows on the Driver Hub while driving
+- [X] Telemetry from `drive.periodic()` (heading, motor powers) shows on the Driver Hub while driving
 
 ---
 
@@ -174,14 +174,14 @@ This is a small task, but everything else needs it. Without it, no button works 
 **Files:** `globals/Constants.java`
 **Read:** [Task 1](turret_shoot_command.md#task-1), [Issue 3](potential_issues.md#issue-3), [Issue 7](potential_issues.md#issue-7), [Issue 8](potential_issues.md#issue-8)
 
-- [ ] Add every constant in the Task 1 tables, using the starting values, each with a `// TUNE` comment
-- [ ] Change the servo positions (`HOOD_HOME`, `GATE_OPEN`, `GATE_CLOSED`, and the kicker ones) from `int` to `double`
-- [ ] Rename `linearDistance` and `time` to clear names (issue 3)
-- [ ] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign.
+- [X] Add every constant in the Task 1 tables, using the starting values, each with a `// TUNE` comment
+- [X] Change the servo positions (`HOOD_HOME`, `GATE_OPEN`, `GATE_CLOSED`, and the kicker ones) from `int` to `double`
+- [X] Rename `linearDistance` and `time` to clear names (issue 3)
+- [X] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign.
 
 **Done when:**
-- [ ] The code builds
-- [ ] Every constant still needing a real value has a `// TUNE` comment
+- [X] The code builds
+- [X] Every constant still needing a real value has a `// TUNE` comment
 
 ---
 
@@ -193,15 +193,15 @@ This is a small task, but everything else needs it. Without it, no button works 
 
 Make every class and method from class diagram 4.1 exist, **with empty bodies**, so the code compiles and others can work at the same time.
 
-- [ ] Create the new classes: `Hood`, `ShotTable` (with its `ShotParams` helper) and `ShootingCommandsFactory`
-- [ ] Add the `TurretMode` enum to `Turret`
-- [ ] Add every constructor and method from diagram 4.1 to every class, with the right name, parameters and return type
-- [ ] Fill each method body with the simplest thing that compiles: return `false`, `0`, or `Command.build()`, and add a `// TODO T##` comment naming the task that will fill it in
-- [ ] Don't change any working behavior yet
+- [X] Create the new classes: `Hood`, `ShotTable` (with its `ShotParams` helper) and `ShootingCommandsFactory`
+- [X] Add the `TurretMode` enum to `Turret`
+- [X] Add every constructor and method from diagram 4.1 to every class, with the right name, parameters and return type
+- [X] Fill each method body with the simplest thing that compiles: return `false`, `0`, or `Command.build()`, and add a `// TODO T##` comment naming the task that will fill it in
+- [X] Don't change any working behavior yet
 
 **Done when:**
-- [ ] The code builds
-- [ ] Every constructor and method in diagram 4.1 exists
+- [X] The code builds
+- [X] Every constructor and method in diagram 4.1 exists
 
 ---
 
@@ -251,10 +251,10 @@ The crosshair step needs the turret working, so it's done in T11.
 **Files:** `subsystems/Gate.java`
 **Read:** [Task 2](turret_shoot_command.md#task-2), [Appendix A.2](turret_shoot_command.md#a2)
 
-- [ ] Constructor sends `GATE_CLOSED` straight to the servo
-- [ ] `isOpen` field and `set(boolean)`
-- [ ] `open()` and `close()` call `set`
-- [ ] `openCommand()` and `closeCommand()`
+- [X] Constructor sends `GATE_CLOSED` straight to the servo
+- [X] `isOpen` field and `set(boolean)`
+- [X] `open()` and `close()` call `set`
+- [X] `openCommand()` and `closeCommand()`
 
 **Done when:**
 - [ ] The Task 2 check passes (test buttons open and close the gate)
