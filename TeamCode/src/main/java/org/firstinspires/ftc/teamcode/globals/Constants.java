@@ -36,45 +36,62 @@ public class Constants {
     public static final int RED_PIPELINE = 1;
 //  How much to smooth the ty reading (0 to 1; smaller is smoother but slower to react)
 //  0.3. Lower it if the flywheel speed jitters while locked.
+// TUNE
     public static final double TY_ALPHA = .3;
     // used to help determine which tag to use when it sees two
+    // TUNE
     public static final double TAG_SWITCH_AREA_RATIO = 1.5;
 
 //   kicker constants
+// TUNE
     public static final int KICKER_ON_FLOOR = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
+    // TUNE
     public static final int KICKER_STORED = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
 
 // Flywheel Constants
 // TODO: 11/30/26 need to find the actual ticks
+// TUNE
     public static final int FLYWHEEL_TICKS_PER_REV = 28;
     // TODO: 11/30/26 need to set this to a value based on the lookup table when we get it set
+    // TUNE
     public static final int MIN_LAUNCH_RPM = 2000;
     // Set to 0 so it just coasts when idle vs maintaining a min this will be tuned based on battery usage
     public static final int FLYWHEEL_IDLE_RPM = 0;
     // TODO: 11/30/26 This will need to be tuned to make sure it is close enough to use, but not so tight that it is never at the value
+    // TUNE
     public static final int FLYWHEEL_RPM_TOLERANCE = 50;
 //    Power needed just to overcome friction
 //    Raise the motor power slowly from 0 in a test OpMode. The power where the wheel just starts turning is KS
+// TUNE
     public static final double FLYWHEEL_KS = .1;
 
 //    Power needed per RPM
 //    Run the wheel at a fixed power (say 0.8) and read the RPM on telemetry. KV = (power − KS) ÷ RPM. Check it at a second power (say 0.5). It should give nearly the same answer.
+// TUNE
     public static final double FLYWHEEL_KV = .8;
 //    How hard to correct when the speed is off
 //    Start at 0. Once KV is good, raise it in small steps until the speed recovers quickly after a shot without wobbling.
+// TUNE
     public static final double FLYWHEEL_KP = 0.0;
 //    Battery voltage the gains were tuned at
+// TUNE
     public static final double FLYWHEEL_NOMINAL_VOLTAGE = 12.0;
 
 // Turret
 // TODO: 11/30/26 This needs to be tuned motor ticks per rev times how many motor turns per turret turn then divide this by 360
+// TUNE
     public static final int TURRET_TICKS_PER_DEG = 100;
     public static final double TURRET_MIN_DEG = -135;
     public static final double TURRET_MAX_DEG = 225;
+    // TUNE
     public static final double TURRET_MAX_POWER = .3;
+    // TUNE
     public static final double TURRET_KP = 0.00;// made up num
+    // TUNE
     public static final double TURRET_KD = 0.000;// made up num
+    // TUNE
     public static final double TURRET_AIM_TOLERANCE_DEG = 1.5;
+    // TUNE
     public static final double LOST_TIMEOUT_S = .25;
     public static final double TURRET_PRESET_FRONT_DEG = 0;
     public static final double TURRET_PRESET_BACK_DEG = 180;
@@ -87,10 +104,12 @@ public class Constants {
     public static final int HOOD_HOME = 0;//made up num,
     public static final double HOOD_MIN = 0;
     // TODO: 11/30/26 Need to determine what this is for the hood
+    // TUNE
     public static final double HOOD_MAX = 1;
 
 // GATE
 // TODO: 11/30/26 Need to determine what this value is
+    // TUNE
     public static final double GATE_OPEN = 1;
     public static final double GATE_CLOSED = 0;
 
