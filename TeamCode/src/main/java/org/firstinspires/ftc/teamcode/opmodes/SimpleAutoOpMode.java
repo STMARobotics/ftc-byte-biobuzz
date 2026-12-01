@@ -1,11 +1,6 @@
-package org.firstinspires.ftc.teamcode.Opmode;
+package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.seattlesolvers.solverslib.command.CommandOpMode;
-
-import org.firstinspires.ftc.teamcode.commands.DriveForwardCommand;
-import org.firstinspires.ftc.teamcode.globals.Robot;
-import org.firstinspires.ftc.teamcode.globals.Constants;
 
 
 @Autonomous(name="SimpleAuto", preselectTeleOp = "DriverControlled")

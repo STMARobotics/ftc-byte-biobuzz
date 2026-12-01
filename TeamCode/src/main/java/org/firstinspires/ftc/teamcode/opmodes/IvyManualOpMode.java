@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Opmode;
+package org.firstinspires.ftc.teamcode.opmodes;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 
@@ -6,6 +6,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.controls.Bindings;
 import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
 
@@ -23,7 +24,9 @@ public class IvyManualOpMode extends LinearOpMode {
 
         while (opModeIsActive()) {
             // Run the scheduler each loop
+            Bindings.update();
             Scheduler.execute();
+            telemetry.update();
         }
     }
 }
