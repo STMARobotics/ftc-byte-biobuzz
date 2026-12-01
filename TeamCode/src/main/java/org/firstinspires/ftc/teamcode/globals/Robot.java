@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.globals;
 
 
 import static com.pedropathing.ivy.Scheduler.schedule;
-import static com.pedropathing.ivy.commands.Commands.instant;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Scheduler;
@@ -14,10 +13,7 @@ import com.qualcomm.robotcore.hardware.IMU;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.controls.Bindings;
 import org.firstinspires.ftc.teamcode.subsystems.Drive;
-import org.firstinspires.ftc.teamcode.commands.DriverControlCommand;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
-
-import java.util.LinkedHashMap;
 
 
 public class Robot {
