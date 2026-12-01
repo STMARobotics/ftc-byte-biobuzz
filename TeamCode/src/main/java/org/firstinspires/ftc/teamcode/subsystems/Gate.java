@@ -16,6 +16,7 @@ public class Gate {
     boolean open = false;
     public Gate(HardwareMap hardwareMap){
         this.gate = hardwareMap.get(Servo.class, GATE_SERVO);
+        this.close();
     }
 
     public void open(){
