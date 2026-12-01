@@ -2,78 +2,130 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.firstinspires.ftc.teamcode.globals.Constants.*;
 
+import androidx.core.content.pm.ShortcutInfoCompatSaver;
 import androidx.core.math.MathUtils;
 
+import com.pedropathing.controllers.PIDController;
+import com.pedropathing.ivy.Command;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.seattlesolvers.solverslib.command.SubsystemBase;
-import com.seattlesolvers.solverslib.controller.PIDController;
-import com.seattlesolvers.solverslib.hardware.motors.Motor;
-import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
-import com.seattlesolvers.solverslib.hardware.servos.ServoEx;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.globals.Robot;
 
 public class Turret {
-private final MotorEx turretMotor;
-private final ServoEx hoodServo;
-private final Limelight limelight;
+    private final DcMotorEx turretMotor;
+    private final Limelight limelight;
 
-private double lastAppliedPower = 0.0;//i have no idea what this does yet
+    private double lastAppliedPower = 0.0;//i have no idea what this does yet
 
-private final PIDController pidController = new PIDController(TURRET_KP,0.0,TURRET_KD);
+    private final PIDController pid = new PIDController(TURRET_KP,TURRET_KL,TURRET_KD);
+    TurretMode mode;
+    double targetDeg;
+    double lastFrameTime;
+    boolean seenTarget;
+    ElapsedTime sinceSeen;
+    boolean encoderZeroed;
 
-public Turret(HardwareMap hardwareMap){
-    this.turretMotor = new MotorEx(hardwareMap, TURRET_MOTOR);
-    this.hoodServo = new ServoEx(hardwareMap, HOOD_SERVO);
-    limelight = new Limelight(hardwareMap);
-    turretMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-}
-// sets the turret power
-public void setTurretPower(double power){
-    lastAppliedPower = MathUtils.clamp(power, -TURRET_MAX_POWER, TURRET_MAX_POWER);
-    turretMotor.set(lastAppliedPower);
-}
-//stops the turret
-public void stopTurret(){
-    lastAppliedPower = 0.0;
-    turretMotor.set(0);
-}
-//brings the turret backs to 0 or the front or really wherever we want "home to be"
-public void goToHome(){
-    turretMotor.setTargetPosition(TURRET_HOME);
-    setTurretPower(2);//figure out later
-    if (turretMotor.atTargetPosition()){
-        stopTurret();
+    public enum TurretMode {HOLD, TRACK}
+    public Turret(HardwareMap hardwareMap, Limelight limelight){
+        this.turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR);
+        this.limelight = limelight;
+        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
-}
-//locks the turret onto the april tags
-public  void autoLockTurret(){
-    double error = limelight.getTargetOffset();
-    if (Double.isNaN(error)){
-        stopTurret();
-    }else {
-        double output = pidController.calculate(error, 0.0);
-        setTurretPower(output);
+    // sets the turret power
+    public void setTurretPower(double power){
+        lastAppliedPower = MathUtils.clamp(power, -TURRET_MAX_POWER, TURRET_MAX_POWER);
+        turretMotor.setPower(lastAppliedPower);
     }
-}
-// checks that the turret is locked onto the april tags
-public boolean isLockedOn(double thresholdDeg){
-    double tx = limelight.getTargetOffset();
-    if (Double.isNaN(tx)){
-        return false;
+    //stops the turret
+    public void stopTurret(){
+        lastAppliedPower = 0.0;
+        turretMotor.setPower(0);
     }
-    return Math.abs(tx) <= thresholdDeg;
- }
- //i actully dont know what this does will prob figure out later
-public boolean isLockedOn(){
-    return isLockedOn(DEAD_BAND_DEG);//will need to figure out what this is
-}
-//brings the hood back to 0
-public void hoodToHome(){
-    hoodServo.set(HOOD_HOME);//random num
-}
-public void telemetry(Telemetry telemetry){
-    telemetry.addData("Turret Applied Power", lastAppliedPower);
-    telemetry.addData("Hood Servo Position", hoodServo.getRawPosition());
-}
+    //brings the turret backs to 0 or the front or really wherever we want "home to be"
+    //locks the turret onto the april tags
+    public  void autoLockTurret(){
+        double error = limelight.getTargetOffset();
+        if (Double.isNaN(error)){
+            stopTurret();
+        }else {
+            double output = pid.calculate(error, 0.0);
+            setTurretPower(output);
+        }
+    }
+
+    // TODO: 11/30/26 implement me
+    public void setTargetAngle(double degrees){}
+
+    // TODO: 11/30/26 implement me
+    public void hold(){}
+
+    // TODO: 11/30/26 implement me
+    public void startTracking(){}
+
+    // TODO: 11/30/26 implement me
+    public void usePreset(double deg){}
+
+    public TurretMode getMode(){
+        return this.mode;
+    }
+
+    // TODO: 11/30/26 implement me
+    public double getAngleDeg(){
+        return 1.0;
+    }
+
+    public double getTargetDeg(){
+        return this.targetDeg;
+    }
+
+    // TODO: 11/30/26 implement me
+    public boolean isLocked(){
+        return true;
+    }
+
+    // TODO: 11/30/26 implement me
+    public boolean isAimed(){
+        return true;
+    }
+
+    // TODO: 11/30/26 implement me
+    public double wrap(double deg){
+        return 1.0;
+    }
+
+    // TODO: 11/30/26 implement me
+    public void updateTrackingTarget(){}
+
+    // TODO: 11/30/26 implement me
+    public Command trackCommand(){
+        return Command.NOOP;
+    }
+
+    // TODO: 11/30/26 implement me
+    public Command turnToCommand(){
+        return Command.NOOP;
+    }
+
+    // TODO: 11/30/26 implement me
+    public Command homeCommand(){
+        return Command.NOOP;
+    }
+
+    // TODO: 11/30/26 implement me
+    public Command presetCommand(double degrees) {
+        return Command.NOOP;
+    }
+
+    public Command periodic (){
+        Robot robot = Robot.getInstance();
+        return Command.build()
+                .setExecute(() -> {
+                    robot.telemetry.addLine("IMPLEMENT TURRET");
+                    robot.telemetry.addData("Turret Applied Power", lastAppliedPower);
+                });
+    }
 }

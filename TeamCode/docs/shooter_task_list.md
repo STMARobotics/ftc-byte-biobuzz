@@ -41,7 +41,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 | T11 | Turret calibration OpMode | new OpMode | T10 | Mollie (@molliemur) |
 | T12 | Shot table (code and JSON file) | `ShotTable`, `shot_table.json` | T03 | Mollie (@molliemur) |
 | T13 | Bindings | `Bindings` | T00 | Mollie (@molliemur) |
-| T14 | ShootingCommands | `ShootingCommands` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
+| T14 | ShootingCommands | `ShootingCommandsFactory` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
 | T15 | Wiring it together, and red/blue OpModes | `Robot`, OpModes | T01, T13, T14 | Mollie (@molliemur) |
 | T16 | Shot tuner (generated with AI) | new AutoTune tuner | T06–T12 | Mollie (@molliemur) |
 | T17 | Tuning and filling the shot table | `Constants`, `shot_table.json` | T15, T16 | Mollie (@molliemur) |
@@ -141,7 +141,7 @@ Everyone working on the shooter should do this first.
 - [ ] [Key ideas 2.1–2.4](turret_shoot_command.md#key-ideas): subsystems with state, the three kinds of commands, how commands end, how the trigger works
 - [ ] [Ivy in one minute](turret_shoot_command.md#ivy)
 - [ ] [The shoot tree](turret_shoot_command.md#shoot-tree) and [the home tree](turret_shoot_command.md#home-tree)
-- [ ] Look over the [class diagram](turret_shoot_command.md#class-diagram). It shows every class and method you'll build.
+- [ ] Look over the [class diagrams](turret_shoot_command.md#class-diagram). They show every class and method you'll build.
 - [ ] Skim [Appendix A](turret_shoot_command.md#appendix-a) (example code) and [Appendix B](turret_shoot_command.md#appendix-b) (loop by loop)
 
 **Set up:**
@@ -189,19 +189,19 @@ This is a small task, but everything else needs it. Without it, no button works 
 
 **Assigned to:** Mollie (@molliemur)
 **Files:** `subsystems/Hood.java`, `shooting/ShotTable.java`, `commands/ShootingCommands.java` (new), plus `Gate`, `Shooter`, `Turret`, `Limelight` (existing)
-**Read:** [Class diagram](turret_shoot_command.md#class-diagram)
+**Read:** [Class diagram 4.1, Robot code](turret_shoot_command.md#class-diagram-robot)
 
-Make every class and method from the class diagram exist, **with empty bodies**, so the code compiles and others can work at the same time.
+Make every class and method from class diagram 4.1 exist, **with empty bodies**, so the code compiles and others can work at the same time.
 
-- [ ] Create the new classes: `Hood`, `ShotTable` (with its `ShotParams` helper) and `ShootingCommands`
+- [ ] Create the new classes: `Hood`, `ShotTable` (with its `ShotParams` helper) and `ShootingCommandsFactory`
 - [ ] Add the `TurretMode` enum to `Turret`
-- [ ] Add every method from the class diagram to every class, with the right name, parameters and return type
+- [ ] Add every constructor and method from diagram 4.1 to every class, with the right name, parameters and return type
 - [ ] Fill each method body with the simplest thing that compiles: return `false`, `0`, or `Command.build()`, and add a `// TODO T##` comment naming the task that will fill it in
 - [ ] Don't change any working behavior yet
 
 **Done when:**
 - [ ] The code builds
-- [ ] Every method in the class diagram exists
+- [ ] Every constructor and method in diagram 4.1 exists
 
 ---
 
@@ -306,7 +306,7 @@ The crosshair step needs the turret working, so it's done in T11.
 **Files:** `subsystems/Shooter.java`
 **Read:** [Task 5](turret_shoot_command.md#task-5), [Appendix A.4](turret_shoot_command.md#a4), [Issue 2](potential_issues.md#issue-2), [Issue 3](potential_issues.md#issue-3), [Issue 3b](potential_issues.md#issue-3b), [Issue 19](potential_issues.md#issue-19)
 
-- [ ] Remove `extends SubsystemBase`
+- [ ] Remove `extends SubsystemBase` and all SolversLib imports. Use `DcMotorEx` instead of `MotorEx` (see [Hardware classes](turret_shoot_command.md#hardware-classes))
 - [ ] Constructor: plain power mode, **float** at zero power, battery voltage sensor
 - [ ] `setRPM` (field on the left of the `=`), `idle()`, `getRPM()`, `isFlywheelReady()`
 - [ ] `spinUpCommand()` and `idleCommand()`
@@ -325,7 +325,7 @@ The crosshair step needs the turret working, so it's done in T11.
 
 This is the biggest task. Take it one step at a time.
 
-- [ ] Remove the hood and the Limelight creation from `Turret`, and the unused `SubsystemBase` import
+- [ ] Remove the hood and the Limelight creation from `Turret`, and all SolversLib imports. Use `DcMotorEx` and Pedro's `PIDController` instead (see [Hardware classes](turret_shoot_command.md#hardware-classes)). Pedro's `calculate` takes the **error**, not the current position.
 - [ ] Constructor takes the `Limelight`, and uses the static `encoderZeroed` rule
 - [ ] `getAngleDeg()` and `wrap()`
 - [ ] `setTargetAngle`, `hold`, `startTracking`, `usePreset`
@@ -415,7 +415,7 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 
 **Assigned to:** Mollie (@molliemur)
 **Files:** `globals/Robot.java`, OpModes (shared TeleOp and auto, plus red and blue versions of each)
-**Read:** [Task 10](turret_shoot_command.md#task-10), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
+**Read:** [Task 10](turret_shoot_command.md#task-10), [Class diagram 4.2, OpModes](turret_shoot_command.md#class-diagram-opmodes), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
 
 - [ ] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table
 - [ ] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR`
@@ -502,8 +502,9 @@ Follow the tuning order:
 **Assigned to:** Mollie (@molliemur)
 **Read:** [Issue 10](potential_issues.md#issue-10), [Issue 19](potential_issues.md#issue-19), [Issue 22](potential_issues.md#issue-22)
 
-- [ ] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`)
-- [ ] Remove any SolversLib `SubsystemBase` and other unused imports
+- [ ] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`) and the legacy SolversLib OpModes (`DriverControlledOpMode`, `SimpleAutoOpMode`)
+- [ ] Convert `Intake`, `Kicker` and `Otos` off SolversLib ([Issue 19](potential_issues.md#issue-19))
+- [ ] Once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle`, and check it still builds
 - [ ] Fix the `driveForward` timer (issue 10)
 - [ ] Replace "I don't know what this does" and "made up" comments with real explanations
 - [ ] Update the design docs if anything was built differently from how they describe it

@@ -1,8 +1,8 @@
 # Turret Shoot Command – Design for `ftc-byte-biobuzz`
 
-Design for the turret shooter's commands, fitted to the current code in `STMARobotics/ftc-byte-biobuzz`. That code uses Ivy `com.pedropathing.ivy:pedro:1.1.1`, SolversLib hardware wrappers, a `Robot` singleton and custom `Bindings` / `Button` classes.
+Design for the turret shooter's commands, fitted to the current code in `STMARobotics/ftc-byte-biobuzz`. It uses Ivy (`com.pedropathing.ivy:pedro:1.1.1`) for commands, the FTC SDK's own hardware classes (`DcMotorEx`, `Servo`) for motors and servos, Pedro Pathing's `PIDController` for PID control, a `Robot` singleton, and the team's `Bindings` / `Button` classes. **SolversLib is no longer used** (see [Hardware classes](#hardware-classes)).
 
-<a id="what-it-does"></a>
+<a name="what-it-does"></a>
 **What it does:**
 - **While the operator holds the right trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
 - **When the trigger is released**, the gate closes, the flywheel drops to idle, and the hood and turret go home.
@@ -11,7 +11,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 
 ---
 
-<a id="fits"></a>
+<a name="fits"></a>
 ## 1. How this fits the existing code
 
 | Design piece | Where it lives |
@@ -27,7 +27,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 | Commands that combine subsystems | `commands/ShootingCommands.java` (new factory class) |
 | Trigger and dpad bindings | `globals/Robot.java`, using `controls/Bindings` + `Button` |
 | Checking the turret angle and limits | `Opmode/TurretCalibrationOpMode.java` (new) |
-| Auto use | Auto OpModes schedule commands from `ShootingCommands` directly |
+| Auto use | Auto OpModes schedule commands from `ShootingCommandsFactory` directly |
 
 **Conventions this design follows:**
 
@@ -35,6 +35,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 - **A command that uses one subsystem is a method on that subsystem**, returned with `.requiring(this)`, like `drive.driveForward()` today.
 - **Commands that combine several subsystems are made by static methods in a factory class**, `commands/ShootingCommands`. It *makes* commands but isn't one, so its name doesn't end in "Command".
 - **`Robot` only creates the parts and binds buttons.** No command logic goes there.
+- **No SolversLib.** Motors and servos use the FTC SDK's classes, and PID control uses Pedro Pathing's `PIDController`. See [Hardware classes](#hardware-classes).
 - **Naming rule:** a method that **does** something right now is a verb, like `open()`. A method that **returns a command** to do it later ends in `Command`, like `openCommand()`.
 - Shooting is on the **operator** right trigger, because the driver right trigger already controls drive speed.
 
@@ -42,10 +43,10 @@ Problems in the current code, and how to fix them, are in a separate doc: `poten
 
 ---
 
-<a id="key-ideas"></a>
+<a name="key-ideas"></a>
 ## 2. Key ideas
 
-<a id="key-ideas-state"></a>
+<a name="key-ideas-state"></a>
 ### 2.1 Subsystems remember what they're doing; periodic does the work
 
 Each subsystem stores **what it's supposed to be doing** in a field. Commands only change that field. The subsystem's **periodic** command runs every loop and drives the hardware to match.
@@ -60,7 +61,7 @@ Why this works well:
 - Any command, in TeleOp or auto, can use tracking just by setting the mode.
 - Questions like "is the turret locked on?" have a natural home on the subsystem.
 
-<a id="key-ideas-commands"></a>
+<a name="key-ideas-commands"></a>
 ### 2.2 Three kinds of commands
 
 | Kind | What it does | Examples | Use it for |
@@ -73,7 +74,7 @@ Why this works well:
 
 **Toggles use set-state commands.** A toggle is one instant command that asks the subsystem "what are you doing?" and moves it to the **next** state. The choice comes from the subsystem's real state, not from how many times a button was pressed. That way two buttons controlling the same mechanism can never get out of sync.
 
-<a id="key-ideas-end"></a>
+<a name="key-ideas-end"></a>
 ### 2.3 How a command ends
 
 Ivy runs a command's **end** step in three situations:
@@ -82,7 +83,7 @@ Ivy runs a command's **end** step in three situations:
 2. **It's cancelled:** something calls `cancel()` on it.
 3. **It's interrupted:** a new command that requires the same subsystem is scheduled and takes over.
 
-<a id="key-ideas-trigger"></a>
+<a name="key-ideas-trigger"></a>
 ### 2.4 How the trigger starts and stops shooting
 
 - **Trigger pressed:** cancel `home` (in case it's still running), then schedule `shoot`.
@@ -92,7 +93,7 @@ Cancelling `shoot` should stop every command inside it, and `turret.trackCommand
 
 **Cleanup never depends on `end` alone.** `home` is built only from **set-state** commands, and it explicitly sets every part: gate closed, flywheel idle, hood home, turret home. So even if an `end` step were missed, `home` puts everything right. The `end` steps are a safety net for other ways a command can stop, like auto or another command taking over.
 
-<a id="key-ideas-aiming"></a>
+<a name="key-ideas-aiming"></a>
 ### 2.5 How the turret aims
 
 - **When tracking starts, the turret stays where it is.** If the target is already in view, it locks on straight away. If not, it waits. The operator uses the dpad to turn it toward the target, or in auto the routine turns it first.
@@ -105,7 +106,7 @@ Automatic searching (sweeping back and forth to find the target) is listed in **
 
 ---
 
-<a id="command-trees"></a>
+<a name="command-trees"></a>
 ## 3. Command trees
 
 Commands are combined with Ivy's groups:
@@ -114,7 +115,7 @@ Commands are combined with Ivy's groups:
 - **parallel(...)**: runs its commands **at the same time**. It finishes when *all* of them finish.
 - **race(...)**: runs its commands at the same time, and stops them **all** as soon as **one** finishes.
 
-<a id="shoot-tree"></a>
+<a name="shoot-tree"></a>
 ### 3.1 The shoot tree (trigger held)
 
 ```mermaid
@@ -147,7 +148,7 @@ How it maps to the shooting steps:
 
 `feedBalls` finishes once the gate is open. The rest of the tree keeps running until the trigger is released. Closing the gate between shots is a possible later improvement (section 9).
 
-<a id="home-tree"></a>
+<a name="home-tree"></a>
 ### 3.2 The home tree (trigger released)
 
 ```mermaid
@@ -164,7 +165,7 @@ The gate closes **first**, so no ball feeds while things move. Then the flywheel
 
 **Why does `shoot` also close the gate, if `home` already did?** After a normal release it's already closed, and `gate.set(false)` does nothing when the gate is already closed, so it costs nothing. It keeps `shoot` safe on its own, without depending on what ran before it. For example, an auto routine might have opened the gate for something else, or a test OpMode might schedule `shoot` without `home`.
 
-<a id="auto"></a>
+<a name="auto"></a>
 ### 3.3 Auto
 
 In auto there's no trigger or operator, so the routine does two things the operator would do:
@@ -183,7 +184,7 @@ flowchart TD
 
 The `race` runs `shoot` until the timer runs out, then stops it. `home` then puts everything away. A typical auto step looks like: drive to a spot, `turret.turnToCommand(angle)`, `autoShoot(3)`, drive on.
 
-<a id="all-commands"></a>
+<a name="all-commands"></a>
 ### 3.4 All the commands
 
 | Command | Lives in | Kind | Finishes when | Requires |
@@ -196,14 +197,14 @@ The `race` runs `shoot` until the timer runs out, then stops it. `home` then put
 | `turnToCommand(deg)` | `Turret` | set-state, waits | turret is at that angle | turret |
 | `homeCommand` | `Turret` | set-state, waits | turret is at home (it's `turnToCommand(TURRET_HOME_DEG)`) | turret |
 | `presetCommand(deg)` | `Turret` | setting, instant | right away | **none** (see 2.2) |
-| `aimShot` | `ShootingCommands` | runs every loop | cancelled | shooter, hood |
-| `feedBalls` | `ShootingCommands` | sequential | gate is open | – (its gate command requires the gate) |
-| `shoot`, `home` | `ShootingCommands` | groups | `shoot`: cancelled. `home`: when all parts are home. | – (the commands inside them do) |
-| `autoShoot(seconds)` | `ShootingCommands` | group | time is up and everything is home | – |
+| `aimShot` | `ShootingCommandsFactory` | runs every loop | cancelled | shooter, hood |
+| `feedBalls` | `ShootingCommandsFactory` | sequential | gate is open | – (its gate command requires the gate) |
+| `shoot`, `home` | `ShootingCommandsFactory` | groups | `shoot`: cancelled. `home`: when all parts are home. | – (the commands inside them do) |
+| `autoShoot(seconds)` | `ShootingCommandsFactory` | group | time is up and everything is home | – |
 
 Commands that run **at the same time** inside a tree never require the same part, so they never knock each other out.
 
-<a id="auto-to-teleop"></a>
+<a name="auto-to-teleop"></a>
 ### 3.5 Getting from auto to TeleOp
 
 The turret's angle comes from its motor encoder, so the code needs to know which encoder count means "home". That's set by **resetting the encoder to 0 while the turret is at home**.
@@ -239,8 +240,22 @@ Step 3 matters. Just stopping and starting the OpMode isn't enough, because `enc
 
 ---
 
-<a id="class-diagram"></a>
-## 4. Class Diagram
+<a name="class-diagram"></a>
+## 4. Class Diagrams
+
+Two diagrams: the robot code itself (4.1), and the OpModes and tuning tools that use it (4.2).
+
+How to read them:
+- `+` is public and `-` is private.
+- An **underlined** name is **static**: it belongs to the class, not to one object. (In the diagram's source text, these end in `$`.)
+- An *italic* method is **abstract**: the class doesn't fill it in, and the classes that extend it must. (In the source text, these end in `*`.)
+- `#` means protected: the class and the classes that extend it can use it.
+- A method with the same name as its class is a **constructor**.
+- A solid line with a diamond means "is made and owned by". A dashed arrow means "uses".
+- A hollow-headed arrow means "extends" (is a kind of).
+
+<a name="class-diagram-robot"></a>
+### 4.1 Robot code
 
 ```mermaid
 classDiagram
@@ -263,24 +278,36 @@ classDiagram
         +Limelight limelight
         +Gate gate
         +ShotTable shotTable
+        +getInstance()$ Robot
         +init(OpMode)
         +bindCommands()
     }
 
+    class Bindings {
+        <<static>>
+        +update()$
+        +getOperatorRightTriggerButton()$ Button
+        +getOperatorDpadUp()$ Button
+        +getOperatorDpadDown()$ Button
+        +getOperatorDpadLeft()$ Button
+        +getOperatorDpadRight()$ Button
+    }
+
     class ShootingCommands {
         <<static factory>>
-        +aimShot(Robot) Command
-        +feedBalls(Robot) Command
-        +shoot(Robot) Command
-        +home(Robot) Command
-        +autoShoot(Robot, seconds) Command
-        -readyToFire(Robot) boolean
+        +aimShot(Robot)$ Command
+        +feedBalls(Robot)$ Command
+        +shoot(Robot)$ Command
+        +home(Robot)$ Command
+        +autoShoot(Robot, seconds)$ Command
+        -readyToFire(Robot)$ boolean
     }
 
     class Shooter {
-        -MotorEx flywheelMotor
+        -DcMotorEx flywheelMotor
         -VoltageSensor battery
         -double targetRPM
+        +Shooter(HardwareMap)
         +setRPM(rpm)
         +idle()
         +getRPM() double
@@ -297,8 +324,8 @@ classDiagram
     }
 
     class Turret {
-        <<static encoderZeroed>>
-        -MotorEx turretMotor
+        -boolean encoderZeroed$
+        -DcMotorEx turretMotor
         -PIDController pid
         -Limelight limelight
         -TurretMode mode
@@ -306,6 +333,7 @@ classDiagram
         -double lastFrameTime
         -boolean seenTarget
         -ElapsedTime sinceSeen
+        +Turret(HardwareMap, Limelight)
         +setTargetAngle(deg)
         +hold()
         +startTracking()
@@ -317,6 +345,7 @@ classDiagram
         +isLocked() boolean
         +isAimed() boolean
         +wrap(deg) double
+        -updateTrackingTarget()
         +trackCommand() Command
         +turnToCommand(deg) Command
         +homeCommand() Command
@@ -325,8 +354,9 @@ classDiagram
     }
 
     class Hood {
-        -ServoEx hoodServo
+        -Servo hoodServo
         -double targetPos
+        +Hood(HardwareMap)
         +setPosition(pos)
         +hoodToHome()
         +isAtTarget() boolean
@@ -345,6 +375,7 @@ classDiagram
         -double filteredTy
         -boolean hasTy
         -ElapsedTime sinceSeen
+        +Limelight(HardwareMap)
         +pipelineSwitcher(int)
         +hasValidTarget() boolean
         +getTagId() int
@@ -352,12 +383,14 @@ classDiagram
         +getTy() double
         +getFrameTime() double
         +getFilteredTy() double
+        -pickTag(tags)
         +periodic() Command
     }
 
     class Gate {
-        -ServoEx gate
+        -Servo gate
         -boolean isOpen
+        +Gate(HardwareMap)
         +open()
         +close()
         +set(boolean)
@@ -369,10 +402,16 @@ classDiagram
         -TreeMap table
         -boolean loadedOk
         +ShotTable(jsonText)
-        +fromAsset(HardwareMap) ShotTable
+        +fromAsset(HardwareMap)$ ShotTable
         +loadedOk() boolean
         +getMinRpm() double
         +lookup(ty) ShotParams
+    }
+
+    class ShotParams {
+        +double rpm
+        +double hood
+        +ShotParams(rpm, hood)
     }
 
     Robot *-- Shooter
@@ -381,16 +420,97 @@ classDiagram
     Robot *-- Limelight
     Robot *-- Gate
     Robot *-- ShotTable
+    Robot ..> Bindings : binds the trigger and dpad
     Robot ..> ShootingCommands : shoot(), home()
-    Turret --> Limelight : reads tx and frame time
+    Turret --> Limelight : given in constructor, reads tx and frame time
     Turret --> TurretMode
+    ShotTable --> ShotParams
     ShootingCommands ..> Robot : uses its parts
     ShootingCommands ..> Command : builds
 ```
 
----
+`Robot` makes and owns one of each part. The Limelight is made **first**, so the same one can be handed to the turret.
 
-<a id="state-diagrams"></a>
+<a name="class-diagram-opmodes"></a>
+### 4.2 OpModes and tuning tools
+
+```mermaid
+classDiagram
+    direction TB
+
+    class LinearOpMode {
+        <<FTC SDK>>
+        +runOpMode()
+    }
+
+    class IvyManualOpMode {
+        <<abstract, shared TeleOp>>
+        +runOpMode()
+        #allianceColor()* AllianceColor
+    }
+    class BlueTeleOp {
+        #allianceColor() AllianceColor
+    }
+    class RedTeleOp {
+        #allianceColor() AllianceColor
+    }
+
+    class IvyAutoOpMode {
+        <<abstract, shared auto>>
+        +runOpMode()
+        #allianceColor()* AllianceColor
+    }
+    class BlueAuto {
+        #allianceColor() AllianceColor
+    }
+    class RedAuto {
+        #allianceColor() AllianceColor
+    }
+
+    class TurretCalibrationOpMode {
+        +runOpMode()
+    }
+    class ServoTuningOpMode {
+        +runOpMode()
+    }
+
+    class Procedure {
+        <<Pedro AutoTune>>
+        +run()
+    }
+    class TuningOpMode~T~ {
+        <<Pedro AutoTune>>
+        #runTuningOpMode() T
+    }
+    class ShotTableTuner {
+        <<generated with AI>>
+        +run()
+    }
+    class ShotTestOpMode {
+        <<generated with AI>>
+        #runTuningOpMode() Double
+    }
+
+    LinearOpMode <|-- IvyManualOpMode
+    LinearOpMode <|-- IvyAutoOpMode
+    LinearOpMode <|-- TurretCalibrationOpMode
+    LinearOpMode <|-- ServoTuningOpMode
+    LinearOpMode <|-- TuningOpMode
+    IvyManualOpMode <|-- BlueTeleOp
+    IvyManualOpMode <|-- RedTeleOp
+    IvyAutoOpMode <|-- BlueAuto
+    IvyAutoOpMode <|-- RedAuto
+    Procedure <|-- ShotTableTuner
+    TuningOpMode <|-- ShotTestOpMode
+    ShotTableTuner ..> ShotTestOpMode : runs one per test shot
+```
+
+- **IvyManualOpMode and IvyAutoOpMode** hold all the OpMode logic. Each asks `allianceColor()` and sets `ALLIANCE_COLOR` **before** `Robot.init`. `allianceColor()` is **abstract** (shown in italics): the shared class doesn't fill it in, and each color version must.
+- **BlueTeleOp, RedTeleOp, BlueAuto and RedAuto** only fill in `allianceColor()`. These are what the drive team picks on the Driver Station. Blue Auto preselects Blue TeleOp, and Red Auto preselects Red TeleOp.
+- **TurretCalibrationOpMode** (Task 7) and **ServoTuningOpMode** (the tip in Task 1) are test tools. They create only the parts they need, not the whole `Robot`.
+- **ShotTableTuner** and **ShotTestOpMode** run in Pedro's AutoTune web page. They're generated from the prompt in [Appendix C](#appendix-c), so their exact names may differ.
+
+<a name="state-diagrams"></a>
 ## 5. State Diagrams
 
 ### 5.1 Turret modes
@@ -439,7 +559,7 @@ stateDiagram-v2
 
 ---
 
-<a id="sequence-diagrams"></a>
+<a name="sequence-diagrams"></a>
 ## 6. Sequence Diagrams
 
 ### 6.1 Trigger pressed → lock → shooting
@@ -540,7 +660,7 @@ sequenceDiagram
 
 ---
 
-<a id="build-guide"></a>
+<a name="build-guide"></a>
 ## 7. Build guide (pseudo code)
 
 This section is a set of **tasks**, one per class. Each task tells you:
@@ -552,7 +672,7 @@ This section is a set of **tasks**, one per class. Each task tells you:
 
 Writing the Java is up to you, but **Appendix A** shows example code for each new pattern. Do the tasks **in order**, because later tasks use the earlier classes. Use the diagrams above to see how everything connects.
 
-<a id="ivy"></a>
+<a name="ivy"></a>
 ### 7.0 Ivy in one minute
 
 - A **command** is a job the robot does. Every command has four parts:
@@ -581,7 +701,31 @@ Writing the Java is up to you, but **Appendix A** shows example code for each ne
 
 ---
 
-<a id="task-1"></a>
+<a name="hardware-classes"></a>
+### 7.0b Hardware classes (no SolversLib)
+
+The team no longer uses SolversLib. Use the FTC SDK's own classes for hardware, and Pedro Pathing's controller for PID:
+
+| For | Use | How |
+|---|---|---|
+| A motor | `DcMotorEx` (FTC SDK) | `hardwareMap.get(DcMotorEx.class, "name")` |
+| Motor power | `setPower(power)` | -1 to 1 |
+| Motor encoder position | `getCurrentPosition()` | encoder ticks |
+| Motor speed | `getVelocity()` | encoder ticks per second |
+| Doing our own control | `setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER)` | The hub's own control is off, but the encoder still counts |
+| Resetting an encoder to 0 | `setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER)`, then set the mode back to `RUN_WITHOUT_ENCODER` | |
+| Brake or coast at zero power | `setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE)` or `FLOAT` | |
+| Reversing a motor | `setDirection(DcMotorSimple.Direction.REVERSE)` | If positive power turns it the wrong way |
+| A servo | `Servo` (FTC SDK) | `hardwareMap.get(Servo.class, "name")` |
+| Servo position | `setPosition(pos)` | 0 to 1 |
+| Keeping a number in a range | `Range.clip(value, min, max)` (FTC SDK) | |
+| PID control | `PIDController` from Pedro Pathing (`com.pedropathing.controllers`) | `new PIDController(kP, kI, kD)`, then `calculate(target, error)` every loop, where `error = target − current`. `reset()` clears it. |
+
+**Watch out:** Pedro's `calculate` takes the **error** as its second number, not the current position. SolversLib's took the current position, so old code and examples online may look different.
+
+---
+
+<a name="task-1"></a>
 ### Task 1: Constants (`globals/Constants.java`)
 
 Add these named numbers. Most need to be measured or tuned on the real robot. Put the starting value in, and add a comment saying "TUNE" until it has been checked.
@@ -639,7 +783,7 @@ All values should be `double`. Servo positions are fractions between 0 and 1.
 
 ---
 
-<a id="task-2"></a>
+<a name="task-2"></a>
 ### Task 2: Gate (`subsystems/Gate.java`)
 
 The gate already has `open()` and `close()`. You're adding a way to set it from true/false without sending the servo the same position over and over, and two set-state commands.
@@ -648,7 +792,7 @@ The gate already has `open()` and `close()`. You're adding a way to set it from 
 - the gate servo (already there)
 - `isOpen`: true/false, starts as false
 
-**Constructor:** after getting the servo, send `GATE_CLOSED` **straight to the servo**. Don't use `close()` here: `isOpen` already starts as false, so `close()` would see "already closed" and skip sending it, and the gate would start wherever it was left.
+**Constructor:** get the servo from the hardware map as a `Servo`, then send `GATE_CLOSED` **straight to the servo** with `setPosition`. Don't use `close()` here: `isOpen` already starts as false, so `close()` would see "already closed" and skip sending it, and the gate would start wherever it was left.
 
 **Method `set(boolean open)`** returns nothing. Steps:
 1. If `open` is the same as `isOpen`, return right away. Nothing needs to change.
@@ -665,7 +809,7 @@ The gate already has `open()` and `close()`. You're adding a way to set it from 
 
 ---
 
-<a id="task-3"></a>
+<a name="task-3"></a>
 ### Task 3: Hood (`subsystems/Hood.java`, new)
 
 Move the hood servo out of `Turret` into its own class. The hood just sits at whatever position it was last given.
@@ -679,8 +823,8 @@ Move the hood servo out of `Turret` into its own class. The hood just sits at wh
 - `targetPos`: the last position sent, starts at `HOOD_HOME`
 
 **Constructor** steps:
-1. Get the servo from the hardware map.
-2. Send `HOOD_HOME` **straight to the servo**. Don't use `setPosition` here: `targetPos` already equals `HOOD_HOME`, so `setPosition` would see "no change" and skip sending it.
+1. Get the servo from the hardware map as a `Servo`.
+2. Send `HOOD_HOME` **straight to the servo** with `setPosition`. Don't use `setPosition` here: `targetPos` already equals `HOOD_HOME`, so `setPosition` would see "no change" and skip sending it.
 
 **Method `setPosition(double pos)`** returns nothing. Steps:
 1. Keep `pos` between `HOOD_MIN` and `HOOD_MAX`.
@@ -700,7 +844,7 @@ Move the hood servo out of `Turret` into its own class. The hood just sits at wh
 
 ---
 
-<a id="task-4"></a>
+<a name="task-4"></a>
 ### Task 4: Limelight (`subsystems/Limelight.java`)
 
 The Limelight class is the **only** place that reads the camera. Once per loop, its periodic reads the latest result, **picks which tag to use**, and saves that tag's numbers in fields. Everything else (the turret, `aimShot`) just asks for those saved numbers. That way every part of the robot uses the same tag from the same frame.
@@ -753,7 +897,7 @@ Make sure only **one** `Limelight` is ever created (in `Robot`), and that `start
 
 ---
 
-<a id="task-5"></a>
+<a name="task-5"></a>
 ### Task 5: Shooter / flywheel (`subsystems/Shooter.java`)
 
 The flywheel only needs to remember **one number**: the speed it should be going, `targetRPM`. Commands change it, and `periodic()` powers the motor to reach it. There's no need for a mode enum: the target speed *is* its state. (See Appendix A.4.)
@@ -764,9 +908,9 @@ The flywheel only needs to remember **one number**: the speed it should be going
 - `targetRPM`: starts at `FLYWHEEL_IDLE_RPM`
 
 **Constructor** steps:
-1. Get the flywheel motor.
-2. Set the motor to plain power mode, because we do the speed control ourselves.
-3. Set the motor's zero-power behavior to **float**. When power is 0, the wheel coasts instead of braking. That saves battery and keeps some speed for the next shot.
+1. Get the flywheel motor from the hardware map as a `DcMotorEx`.
+2. Set its mode to `RUN_WITHOUT_ENCODER`. That turns off the hub's own speed control, because we do the speed control ourselves. The encoder still counts, so `getVelocity()` still works.
+3. Set the motor's zero-power behavior to **float** (`DcMotor.ZeroPowerBehavior.FLOAT`). When power is 0, the wheel coasts instead of braking. That saves battery and keeps some speed for the next shot.
 4. Get the battery voltage sensor from the hardware map.
 
 **Method `setRPM(double rpm)`** saves `rpm` into `targetRPM`. **The field goes on the left of the `=`.**
@@ -774,7 +918,7 @@ The flywheel only needs to remember **one number**: the speed it should be going
 **Method `idle()`** sets `targetRPM` to `FLYWHEEL_IDLE_RPM`.
 
 **Method `getRPM()`** returns a double. Steps:
-1. *Local variable:* `ticksPerSecond`, read from the motor's velocity.
+1. *Local variable:* `ticksPerSecond`, from the motor's `getVelocity()`. It's in encoder ticks per second.
 2. Return `ticksPerSecond` × 60 ÷ `FLYWHEEL_TICKS_PER_REV`.
 
 **Method `isFlywheelReady()`** returns true only if **both**:
@@ -801,7 +945,7 @@ If `FLYWHEEL_IDLE_RPM` is 0, idling gives power 0, and the float setting makes t
 
 ---
 
-<a id="task-6"></a>
+<a name="task-6"></a>
 ### Task 6: Turret (`subsystems/Turret.java`)
 
 The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands change them, and `periodic()` drives the motor. The turret is **given** the Limelight in its constructor; it doesn't create its own. Read section 2.5 first, and see Appendix A.1 for example code.
@@ -812,8 +956,8 @@ The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands chang
 - `encoderZeroed`: true/false, starts as false. It's static, so it keeps its value between OpModes until the robot app restarts (see section 3.5 and Appendix A.5).
 
 **Fields:**
-- the turret motor (already there)
-- the PID controller (already there)
+- the turret motor, a `DcMotorEx` (replaces the SolversLib `MotorEx`)
+- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, 0 and `TURRET_KD` (replaces the SolversLib one)
 - `limelight`: passed into the constructor
 - `mode`: starts as `HOLD`
 - `targetDeg`: set in the constructor
@@ -825,16 +969,16 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 
 **Constructor** (takes the hardware map **and** the `Limelight`). Steps:
 1. Save the Limelight into the field.
-2. Get the motor and set it to brake at zero power.
+2. Get the motor from the hardware map as a `DcMotorEx`, set it to brake at zero power (`DcMotor.ZeroPowerBehavior.BRAKE`), and set its mode to `RUN_WITHOUT_ENCODER`. The encoder still counts in that mode.
 3. Decide whether to zero the encoder:
-   - In **auto** (`OP_MODE_TYPE` is `AUTO`): always reset the encoder to 0. The turret is placed at home for the match.
+   - In **auto** (`OP_MODE_TYPE` is `AUTO`): always reset the encoder to 0. The turret is placed at home for the match. To reset it, set the mode to `STOP_AND_RESET_ENCODER`, then back to `RUN_WITHOUT_ENCODER`.
    - In **TeleOp**: only reset it if `encoderZeroed` is false. That means no OpMode has zeroed it since the robot app started, so the turret must be at home now.
    - After resetting, set `encoderZeroed` to true.
 4. Set `targetDeg` to the current angle, so the turret holds where it is instead of swinging to home when the OpMode starts.
 
-**Check before relying on this:** make sure nothing else resets the encoder when the motor object is created or its run mode is set. The SolversLib motor class might. Test it: run auto, leave the turret turned to about 90°, then start TeleOp. Telemetry should still show about 90°.
+**Check before relying on this:** `STOP_AND_RESET_ENCODER` must only ever be used in this one place. Nothing else in the code may reset the turret's encoder. Test it: run auto, leave the turret turned to about 90°, then start TeleOp. Telemetry should still show about 90°.
 
-**Method `getAngleDeg()`** returns the encoder position ÷ `TURRET_TICKS_PER_DEG`.
+**Method `getAngleDeg()`** returns the motor's `getCurrentPosition()` ÷ `TURRET_TICKS_PER_DEG`.
 
 **Method `wrap(double deg)`** returns a double. It makes any angle fit inside the safe range. The range -135 to 225 is exactly 360°, so every direction has one legal angle. Steps:
 1. While `deg` is less than `TURRET_MIN_DEG`, add 360.
@@ -884,7 +1028,7 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
    3. Otherwise, do nothing. Keep `targetDeg` as it is: the same frame was already used, or the target isn't in view, so stay at the last aim.
 2. **Drive the motor toward `targetDeg`** (the same in both modes):
    1. *Local variable:* `angle` = `getAngleDeg()`.
-   2. *Local variable:* `power` = the PID controller's output for going from `angle` to `targetDeg`.
+   2. *Local variable:* `power` = `pid.calculate(targetDeg, targetDeg − angle)`. **Pedro's `PIDController` takes the target and the error** (how far away you are), not the current position.
    3. Keep `power` between −`TURRET_MAX_POWER` and +`TURRET_MAX_POWER`.
    4. **Safety:** if `angle` is at or below `TURRET_MIN_DEG` and `power` is negative, set `power` to 0. If `angle` is at or above `TURRET_MAX_DEG` and `power` is positive, set `power` to 0.
    5. Set the motor power.
@@ -898,7 +1042,7 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 
 ---
 
-<a id="task-7"></a>
+<a name="task-7"></a>
 ### Task 7: Turret calibration OpMode (`Opmode/TurretCalibrationOpMode.java`, new)
 
 A TeleOp just for the turret. Use it to check `TURRET_TICKS_PER_DEG`, test the angle limits, and find which way is positive, so the left and right presets are the right way round.
@@ -929,7 +1073,7 @@ It reads the gamepad directly. It doesn't use `Robot`, `Bindings` or the shoot c
 
 ---
 
-<a id="task-8"></a>
+<a name="task-8"></a>
 ### Task 8: ShotTable (`shooting/ShotTable.java`, new)
 
 Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood position. Every row of the table has both.
@@ -989,7 +1133,7 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 2. In a test OpMode, load it with `fromAsset` and print `loadedOk()`, plus `lookup` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
 3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts, `loadedOk()` is false, and the warning shows.
 
-<a id="shot-tuner"></a>
+<a name="shot-tuner"></a>
 #### Filling the table: the shot tuner
 
 The real numbers come from testing shots on the field. That's done with a **shot tuner** that runs in **Pedro's AutoTune web page**, the same page used to tune Pedro Pathing. It's a robot-hosted page: connect a laptop to the robot's Wi-Fi and open `http://192.168.43.1:10158`. AutoTune's source code is at [github.com/Pedro-Pathing/AutoTune](https://github.com/Pedro-Pathing/AutoTune).
@@ -1004,7 +1148,7 @@ The shot tuner isn't written by hand. Once the shooter commands and hood work, *
 
 ---
 
-<a id="task-9"></a>
+<a name="task-9"></a>
 ### Task 9: ShootingCommands (`commands/ShootingCommands.java`, new)
 
 This is a **factory class**: a class of static methods that **make** commands. It has no fields and is never created with `new`. Each method takes the `Robot`, so it can reach every part, and returns a new `Command`. See Appendix A.7.
@@ -1065,7 +1209,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 
 ---
 
-<a id="task-10"></a>
+<a name="task-10"></a>
 ### Task 10: Wiring it together
 
 `Robot` only creates the parts and binds the buttons. No command logic goes here.
@@ -1108,7 +1252,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
   2. Call `Scheduler.execute()`.
   3. Call `telemetry.update()`. Without it, nothing added to telemetry ever appears on the Driver Hub, and every "check telemetry" test in this guide shows nothing.
 
-**Auto routines** schedule commands from `ShootingCommands` and the subsystems directly, with no buttons. For example, a sequence of: drive to a spot, `turret.turnToCommand(angle)`, `autoShoot(robot, 3)`, drive away. Every auto should end with the turret home (section 3.5).
+**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. For example, a sequence of: drive to a spot, `turret.turnToCommand(angle)`, `autoShoot(robot, 3)`, drive away. Every auto should end with the turret home (section 3.5).
 
 **Clean-up:** once this works, delete the empty `AutoShootCommand.java` and `ManualShoot.java`, along with the other legacy command classes.
 
@@ -1123,7 +1267,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 
 ---
 
-<a id="tuning"></a>
+<a name="tuning"></a>
 ## 8. Tuning order
 
 - [ ] Find the servo numbers (`GATE_*`, `HOOD_*`) with the servo tuning OpMode.
@@ -1138,7 +1282,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 
 ---
 
-<a id="later"></a>
+<a name="later"></a>
 ## 9. Later improvements
 
 These aren't needed to get shooting working. Try them if testing shows a need.
@@ -1152,14 +1296,14 @@ These aren't needed to get shooting working. Try them if testing shows a need.
 
 ---
 
-<a id="appendix-a"></a>
+<a name="appendix-a"></a>
 ## Appendix A – Example code for the patterns
 
 These examples show **how** the patterns in this design look in Java. They are **not** complete classes. Use them as a guide while you write the tasks.
 
-Method names for SolversLib (`MotorEx`, `PIDController`) and the Limelight are written the way they appear in the current code. Check them against the libraries if something doesn't compile.
+The motor and servo code uses the FTC SDK's classes (`DcMotorEx`, `DcMotor`, `Servo`). PID uses Pedro Pathing's `PIDController` (`com.pedropathing.controllers.PIDController`). The Limelight calls match the FTC SDK's `SensorLimelight3A` sample.
 
-<a id="a1"></a>
+<a name="a1"></a>
 ### A.1 A mode enum, and a periodic that acts on it (Turret)
 
 ```java
@@ -1199,11 +1343,12 @@ public class Turret {
 
                 // 2. Both modes: drive toward targetDeg, with the limits.
                 double angle = getAngleDeg();
-                double power = pid.calculate(angle, targetDeg);
+                // Pedro's PIDController takes the target and the ERROR.
+                double power = pid.calculate(targetDeg, targetDeg - angle);
                 power = Math.max(-TURRET_MAX_POWER, Math.min(TURRET_MAX_POWER, power));
                 if (angle <= TURRET_MIN_DEG && power < 0) power = 0;
                 if (angle >= TURRET_MAX_DEG && power > 0) power = 0;
-                turretMotor.set(power);
+                turretMotor.setPower(power);
 
                 // 3. Telemetry.
                 Robot.getInstance().telemetry.addData("Turret mode", mode);
@@ -1228,7 +1373,7 @@ switch (mode) {
 }
 ```
 
-<a id="a2"></a>
+<a name="a2"></a>
 ### A.2 A set-state command (finishes right away, or waits)
 
 ```java
@@ -1254,7 +1399,7 @@ public Command homeCommand() {
 }
 ```
 
-<a id="a3"></a>
+<a name="a3"></a>
 ### A.3 A while-running command, and a setting command
 
 ```java
@@ -1277,7 +1422,7 @@ public Command presetCommand(double deg) {
 }
 ```
 
-<a id="a4"></a>
+<a name="a4"></a>
 ### A.4 When a number is the state (Shooter)
 
 The flywheel doesn't need an enum. Its whole state is one number:
@@ -1298,12 +1443,12 @@ public Command periodic() {
                 power = (feedforward + feedback) * NOMINAL_VOLTAGE / battery.getVoltage();
             }
             power = Math.max(0, Math.min(1, power));   // never negative: coast, don't brake
-            flywheelMotor.set(power);
+            flywheelMotor.setPower(power);
         });
 }
 ```
 
-<a id="a5"></a>
+<a name="a5"></a>
 ### A.5 A static field that survives between OpModes
 
 ```java
@@ -1313,21 +1458,24 @@ public class Turret {
 
     public Turret(HardwareMap hardwareMap, Limelight limelight) {
         this.limelight = limelight;
-        turretMotor = new MotorEx(hardwareMap, TURRET_MOTOR);
-        turretMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR);
+        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         boolean isAuto = Constants.OP_MODE_TYPE == Constants.OpModeType.AUTO;
         if (isAuto || !encoderZeroed) {
-            turretMotor.resetEncoder();   // turret must be at home right now
+            // The ONLY place the turret encoder is reset. The turret must be at home right now.
+            turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
             encoderZeroed = true;
         }
+        // We do our own control, but the encoder still counts in this mode.
+        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         targetDeg = getAngleDeg();        // hold where we are; don't swing home
     }
 }
 ```
 
-<a id="a6"></a>
+<a name="a6"></a>
 ### A.6 Using each camera frame only once
 
 ```java
@@ -1353,7 +1501,7 @@ public boolean isLocked() {
 }
 ```
 
-<a id="a7"></a>
+<a name="a7"></a>
 ### A.7 A factory that builds command trees
 
 ```java
@@ -1401,7 +1549,7 @@ public final class ShootingCommands {
 }
 ```
 
-<a id="a8"></a>
+<a name="a8"></a>
 ### A.8 Picking the closest tag, and sticking with it (Limelight)
 
 ```java
@@ -1445,7 +1593,7 @@ private void pickTag(List<LLResultTypes.FiducialResult> tags) {
 
 ---
 
-<a id="appendix-b"></a>
+<a name="appendix-b"></a>
 ## Appendix B – Loop by loop
 
 These tables show what the turret and flywheel periodics do, one loop at a time. Each loop is about 20 milliseconds. To keep the numbers simple, the camera sends a new frame every **other** loop.
@@ -1489,7 +1637,7 @@ With the gate staying open, the next ball may arrive while the wheel is still re
 
 ---
 
-<a id="appendix-c"></a>
+<a name="appendix-c"></a>
 ## Appendix C – Prompt for generating the shot tuner
 
 Use this prompt with an AI coding assistant (for example, Claude Code) that can read and edit the repo. **Only use it once these work on the robot:** Shooter, Hood, Gate, Limelight, Turret tracking, and `ShotTable` loading (Tasks 2–8).
@@ -1509,8 +1657,9 @@ and don't invent APIs.
   section 2 "Key ideas", Task 4 (Limelight), Task 5 (Shooter), Task 6 (Turret), Task 8 (ShotTable,
   including "Filling the table: the shot tuner"), and Appendix A (example code).
 - Libraries: Ivy command library (com.pedropathing.ivy), Pedro Pathing with its AutoTune tuning
-  library (com.pedropathing:tuning, source at https://github.com/Pedro-Pathing/AutoTune), SolversLib
-  hardware wrappers, and the FTC SDK Limelight3A classes.
+  library (com.pedropathing:tuning, source at https://github.com/Pedro-Pathing/AutoTune), and the
+  FTC SDK's own classes for motors, servos and the Limelight3A. The team no longer uses SolversLib:
+  don't add or use anything from it.
 
 ## What already exists (use these; don't rewrite them)
 - subsystems: Shooter (setRPM, idle, getRPM, isFlywheelReady, periodic), Hood (setPosition,

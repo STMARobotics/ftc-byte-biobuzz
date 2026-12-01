@@ -89,6 +89,7 @@ public class Constants {
     public static final double TURRET_KP = 0.00;// made up num
     // TUNE
     public static final double TURRET_KD = 0.000;// made up num
+    public static final double TURRET_KL = 0.00;
     // TUNE
     public static final double TURRET_AIM_TOLERANCE_DEG = 1.5;
     // TUNE
