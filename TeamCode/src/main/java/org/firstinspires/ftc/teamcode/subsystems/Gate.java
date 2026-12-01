@@ -7,8 +7,9 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.globals.Robot;
+import static com.pedropathing.ivy.commands.Commands.instant;
+
 
 public class Gate {
     private final Servo gate; //double check is the right servo
@@ -29,14 +30,13 @@ public class Gate {
     public boolean isOpen(){
         return this.open;
     }
-    // TODO: 11/30/26 implement me
     public Command openCommand(){
-        return Command.NOOP;
+        return instant(this::open);
+
     }
 
-    // TODO: 11/30/26 implement me
     public Command closeCommand(){
-        return Command.NOOP;
+        return instant(this::close);
     }
 
     public Command periodic() {

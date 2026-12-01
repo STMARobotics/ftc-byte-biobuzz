@@ -12,8 +12,14 @@ import com.qualcomm.robotcore.hardware.IMU;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.controls.Bindings;
+import org.firstinspires.ftc.teamcode.shooting.ShotTable;
 import org.firstinspires.ftc.teamcode.subsystems.Drive;
+import org.firstinspires.ftc.teamcode.subsystems.Gate;
+import org.firstinspires.ftc.teamcode.subsystems.Hood;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.subsystems.Limelight;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.Turret;
 
 
 public class Robot {
@@ -28,6 +34,13 @@ public class Robot {
     public Drive drive;
     public SparkFunOTOS otos;
     private Intake intake;
+    private Hood hood;
+    private Gate gate;
+    private Shooter shooter;
+    private Turret turret;
+    private Limelight limelight;
+    private ShotTable shotTable;
+
 
 
     public static Robot getInstance() {
@@ -46,12 +59,17 @@ public class Robot {
 /*
         this.intake = new Intake(hwMap);
 */
+        this.limelight = new Limelight(hwMap);
+        this.gate = new Gate(hwMap);
+        this.shooter = new Shooter(hwMap);
+        this.turret = new Turret(hwMap, limelight);
+        this.hood = new Hood(hwMap);
 
         if (Constants.OP_MODE_TYPE == Constants.OpModeType.TELEOP) {
             bindCommands();
         }
 
-        Scheduler.schedule(drive.periodic()/*, intake.periodic()*/);
+        Scheduler.schedule(drive.periodic(), limelight.periodic(), gate.periodic(), shooter.periodic(), turret.periodic(), hood.periodic());
     }
 
 
