@@ -307,11 +307,11 @@ The crosshair step needs the turret working, so it's done in T11.
 **Files:** `subsystems/Shooter.java`
 **Read:** [Task 5](turret_shoot_command.md#task-5), [Appendix A.4](turret_shoot_command.md#a4), [Issue 2](potential_issues.md#issue-2), [Issue 3](potential_issues.md#issue-3), [Issue 3b](potential_issues.md#issue-3b), [Issue 19](potential_issues.md#issue-19)
 
-- [ ] Remove `extends SubsystemBase` and all SolversLib imports. Use `DcMotorEx` instead of `MotorEx` (see [Hardware classes](turret_shoot_command.md#hardware-classes))
-- [ ] Constructor: plain power mode, **float** at zero power, battery voltage sensor
-- [ ] `setRPM` (field on the left of the `=`), `idle()`, `stop()`, `getCurrentRPMs()`, `isFlywheelReady()`. `setRPM` and `stop` only set `targetRPM`; `periodic()` does the motor control (no `setVelocity`)
-- [ ] `spinUpCommand()` and `idleCommand()`
-- [ ] `periodic()` with feedforward plus correction, battery adjustment, and power that's never negative
+- [X] Remove `extends SubsystemBase` and all SolversLib imports. Use `DcMotorEx` instead of `MotorEx` (see [Hardware classes](turret_shoot_command.md#hardware-classes))
+- [X] Constructor: plain power mode, **float** at zero power, battery voltage sensor
+- [X] `setRPM` (field on the left of the `=`), `idle()`, `stop()`, `getCurrentRPMs()`, `isFlywheelReady()`. `setRPM` and `stop` only set `targetRPM`; `periodic()` does the motor control (no `setVelocity`)
+- [X] `spinUpCommand()` and `idleCommand()`
+- [X] `periodic()` with feedforward plus correction, battery adjustment, and power that's never negative
 
 **Done when:**
 - [ ] The Task 5 check passes: it holds about 3000 RPM, and coasts down on idle
