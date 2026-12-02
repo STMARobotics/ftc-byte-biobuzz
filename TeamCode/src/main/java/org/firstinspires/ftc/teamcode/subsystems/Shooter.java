@@ -1,9 +1,15 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_KP;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_KS;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_KV;
 import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_MOTOR;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_NOMINAL_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_TICKS_PER_REV;
 
 import com.pedropathing.ivy.Command;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -20,18 +26,18 @@ public class Shooter {
 
     public Shooter(HardwareMap hardwareMap){
         this.flywheelMotor = hardwareMap.get(DcMotorEx.class, FLYWHEEL_MOTOR);
+        this.flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        this.flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        this.battery = hardwareMap.voltageSensor.iterator().next();
     }
     public void setRPM(double RPM){
-        flywheelMotor.setVelocity(RPM*FLYWHEEL_TICKS_PER_REV/60);
         targetRPM = RPM;
     }
     public void stop(){
-        flywheelMotor.setVelocity(0);
         targetRPM =0;
     }
-    // TODO: 11/30/26 implement me
     public boolean isFlywheelReady(){
-        return  Math.abs(getCurrentRPMs() - targetRPM) <= Constants.FLYWHEEL_RPM_TOLERANCE;
+        return  targetRPM > 0 && Math.abs(getCurrentRPMs() - targetRPM) <= Constants.FLYWHEEL_RPM_TOLERANCE;
     }
     public double getCurrentRPMs(){
         return flywheelMotor.getVelocity()/FLYWHEEL_TICKS_PER_REV*60;
@@ -41,25 +47,36 @@ public class Shooter {
         telemetry.addData("Target RPM", targetRPM);
     }
 
-    // TODO: 11/30/26 implement me
-    public void idle(){}
+    public void idle(){
+        setRPM(Constants.FLYWHEEL_IDLE_RPM);
+    }
 
-    // TODO: 11/30/26 implement me
     public Command spinUpCommand(){
-        return Command.NOOP;
+        return instant(() -> this.setRPM(Constants.MIN_LAUNCH_RPM));
     }
 
-    // TODO: 11/30/26 implement me
     public Command idleCommand() {
-        return Command.NOOP;
+        return instant(this::idle);
     }
-    // TODO: 11/30/26 implement me
     public Command periodic(){
         Robot robot = Robot.getInstance();
         return Command.build()
                 .setExecute(() ->
-                {
-                    robot.telemetry.addLine("SHOOTER Needs to be IMPLEMENTED");
+                {   double power = 0;
+                    if (targetRPM > 0) {
+                        double feedForward = FLYWHEEL_KS + FLYWHEEL_KV * targetRPM;
+                        double feedBack = FLYWHEEL_KP * (targetRPM - getCurrentRPMs());
+                        power = (feedForward + feedBack) * FLYWHEEL_NOMINAL_VOLTAGE / battery.getVoltage();
+                        if (power < 0) {
+                            power = 0;
+                        } else if (power > 1){
+                            power = 1;
+                        }
+                        this.flywheelMotor.setPower(power);
+                    }
+
+                    robot.telemetry.addData("SHOOTER Current RPMs", getCurrentRPMs());
+                    robot.telemetry.addData("SHOOTER Target RPMs", this.targetRPM);
                 });
     }
 }

@@ -268,11 +268,11 @@ The crosshair step needs the turret working, so it's done in T11.
 **Files:** `subsystems/Hood.java`, `subsystems/Turret.java` (remove the hood from it)
 **Read:** [Task 3](turret_shoot_command.md#task-3), [Issue 20](potential_issues.md#issue-20)
 
-- [ ] Move the hood servo out of `Turret` into `Hood`
-- [ ] Constructor sends `HOOD_HOME` straight to the servo
-- [ ] `setPosition`, keeping the position between `HOOD_MIN` and `HOOD_MAX`
-- [ ] `hoodToHome()` and `homeCommand()`
-- [ ] `isAtTarget()` as a stub that returns true, with a `// TODO` comment
+- [X] Move the hood servo out of `Turret` into `Hood`
+- [X] Constructor sends `HOOD_HOME` straight to the servo
+- [X] `setPosition`, keeping the position between `HOOD_MIN` and `HOOD_MAX`
+- [X] `hoodToHome()` and `homeCommand()`
+- [X] `isAtTarget()` as a stub that returns true, with a `// TODO` comment
 
 **Done when:**
 - [ ] The Task 3 check passes (the hood moves to min, max and home)
