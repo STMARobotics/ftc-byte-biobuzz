@@ -108,6 +108,8 @@ public class Constants {
     // TUNE
     public static final double HOOD_MAX = 1;
 
+    public static final double HOOD_TOLERANCE = .02;
+
 // GATE
 // TODO: 11/30/26 Need to determine what this value is
     // TUNE

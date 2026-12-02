@@ -6,6 +6,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
+import static com.pedropathing.ivy.commands.Commands.instant;
+
 
 public class Hood {
     Servo hoodServo;
@@ -24,14 +26,12 @@ public class Hood {
        setPosition(Constants.HOOD_HOME);
     }
 
-    // TODO: 11/30/26 implement me
     public boolean isAtTarget(){
-        return true;
+         return  (this.hoodServo.getPosition() - Constants.HOOD_TOLERANCE) <= this.targetPosition  && this.targetPosition <= (this.hoodServo.getPosition() + Constants.HOOD_TOLERANCE);
     }
 
-    // TODO: 11/30/26 implement me
     public Command homeCommand(){
-        return Command.NOOP;
+        return instant(this::hoodToHome);
     }
 
     public Command periodic(){
