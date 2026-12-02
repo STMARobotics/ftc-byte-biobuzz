@@ -33,13 +33,13 @@ public class Robot {
     // Subsystems
     public Drive drive;
     public SparkFunOTOS otos;
-    private Intake intake;
-    private Hood hood;
-    private Gate gate;
-    private Shooter shooter;
-    private Turret turret;
-    private Limelight limelight;
-    private ShotTable shotTable;
+    public Intake intake;
+    public Hood hood;
+    public Gate gate;
+    public Shooter shooter;
+    public Turret turret;
+    public Limelight limelight;
+    public ShotTable shotTable;
 
 
 
@@ -78,4 +78,6 @@ public class Robot {
 //        Bindings.getDriverRightBumper().toggleWhenPressed(this.intake.doRunIntake(), this.intake.doStop());
 //        Bindings.getDriverLeftBumper().toggleWhenPressed(intake.doVommit(), intake.doStop());
     }
+
+
 }

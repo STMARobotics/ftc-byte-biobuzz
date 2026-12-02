@@ -8,7 +8,7 @@ public class ShotTable {
     TreeMap<Double, ShotParams> table;
     boolean loadedOk = false;
 
-    private class ShotParams {
+    public static class ShotParams {
         public double rpm;
         public double hood;
     }

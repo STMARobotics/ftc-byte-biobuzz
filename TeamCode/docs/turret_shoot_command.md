@@ -24,7 +24,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 | Limelight `ty` → RPM and hood | `shooting/ShotTable.java` (new), loading `TeamCode/src/main/assets/shot_table.json` |
 | Filling in the shot table | A shot tuner in Pedro's AutoTune web page, generated with AI (see [Appendix C](#appendix-c)) |
 | Commands that use one subsystem | Methods on that subsystem, e.g. `gate.openCommand()`, `turret.trackCommand()` |
-| Commands that combine subsystems | `commands/ShootingCommands.java` (new factory class) |
+| Commands that combine subsystems | `commands/ShootingCommandsFactory.java` (factory class) |
 | Trigger and dpad bindings | `globals/Robot.java`, using `controls/Bindings` + `Button` |
 | Checking the turret angle and limits | `Opmode/TurretCalibrationOpMode.java` (new) |
 | Auto use | Auto OpModes schedule commands from `ShootingCommandsFactory` directly |
@@ -33,13 +33,13 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 
 - **Commands are made with `Command.build()` or Ivy's helpers, not by writing classes that implement `Command`.** The Ivy docs recommend this, and save command classes for commands that must remember changing data. The old command classes in `commands/` are legacy and will be deleted.
 - **A command that uses one subsystem is a method on that subsystem**, returned with `.requiring(this)`, like `drive.driveForward()` today.
-- **Commands that combine several subsystems are made by static methods in a factory class**, `commands/ShootingCommands`. It *makes* commands but isn't one, so its name doesn't end in "Command".
+- **Commands that combine several subsystems are made by static methods in a factory class**, `commands/ShootingCommandsFactory`. It *makes* commands but isn't one, so its name ends in "Factory", not "Command". Its methods get the parts they need from `Robot.getInstance()`.
 - **`Robot` only creates the parts and binds buttons.** No command logic goes there.
 - **No SolversLib.** Motors and servos use the FTC SDK's classes, and PID control uses Pedro Pathing's `PIDController`. See [Hardware classes](#hardware-classes).
 - **Naming rule:** a method that **does** something right now is a verb, like `open()`. A method that **returns a command** to do it later ends in `Command`, like `openCommand()`.
 - Shooting is on the **operator** right trigger, because the driver right trigger already controls drive speed.
 
-Problems in the current code, and how to fix them, are in a separate doc: `potential_issues.md`. Setting up the Limelight camera itself (pipelines, tag filters, crosshair) is covered in `limelight_setup.md`. **Appendix A** has example code for the patterns used here, **Appendix B** walks through what happens loop by loop, and **Appendix C** is a prompt for generating the shot tuner with AI.
+Problems in the current code, and how to fix them, are in a separate doc: `potential_issues.md`. Setting up the Limelight camera itself (pipelines, tag filters, crosshair) is covered in `limelight_setup.md`. How to use the tuning OpModes is in `tuning_guide.md`. **Appendix A** has example code for the patterns used here, **Appendix B** walks through what happens loop by loop, and **Appendix C** is a prompt for generating the shot tuner with AI.
 
 ---
 
@@ -126,8 +126,8 @@ flowchart TD
     P0 --> SU["shooter.spinUpCommand<br/><i>set-state, instant</i><br/>target = MIN_LAUNCH_RPM"]
     S --> P1["2. then <b>parallel</b>"]
     P1 --> T["turret.trackCommand<br/><i>while-running</i><br/>TRACK until cancelled"]
-    P1 --> AIM["aimShot<br/><i>every loop</i><br/>when locked: table lookup → RPM and hood"]
-    P1 --> F["feedBalls<br/><b>sequential</b>"]
+    P1 --> AIM["aimShotCommand<br/><i>every loop</i><br/>when locked: table lookup → RPM and hood"]
+    P1 --> F["createFeedBallsCommand<br/><b>sequential</b>"]
     F --> R["wait until ready to fire"]
     F --> O["gate.openCommand<br/>(gate stays open)"]
 ```
@@ -139,14 +139,14 @@ How it maps to the shooting steps:
 | 1. Start flywheel at minimum speed | Flywheel target = `MIN_LAUNCH_RPM` | `shooter.spinUpCommand()` |
 | 2. Find the target | Turret goes to `TRACK` and looks where it's pointing. The operator can turn it with the dpad. | `turret.trackCommand()` + turret periodic |
 | 3. Lock on | Turret follows `tx` from each new frame; `isLocked()` becomes true | turret periodic |
-| 4. Set flywheel speed for the distance | Flywheel target = table speed | `aimShot` |
-| 5. Set hood for the distance | Hood moves to the table position | `aimShot` |
-| 6. Wait until ready | Wait for turret aimed, flywheel at speed, hood in place | `feedBalls` |
-| 7. Open gate | Gate opens | `feedBalls` |
-| 8. Shoot | The gate **stays open** and balls feed one after another. `aimShot` keeps adjusting speed and hood. | – |
+| 4. Set flywheel speed for the distance | Flywheel target = table speed | `aimShotCommand` |
+| 5. Set hood for the distance | Hood moves to the table position | `aimShotCommand` |
+| 6. Wait until ready | Wait for turret aimed, flywheel at speed, hood in place | `createFeedBallsCommand` |
+| 7. Open gate | Gate opens | `createFeedBallsCommand` |
+| 8. Shoot | The gate **stays open** and balls feed one after another. `aimShotCommand` keeps adjusting speed and hood. | – |
 | 9. On release: stop and go home | See the home tree | `home` |
 
-`feedBalls` finishes once the gate is open. The rest of the tree keeps running until the trigger is released. Closing the gate between shots is a possible later improvement (section 9).
+`createFeedBallsCommand` finishes once the gate is open. The rest of the tree keeps running until the trigger is released. Closing the gate between shots is a possible later improvement (section 9).
 
 <a name="home-tree"></a>
 ### 3.2 The home tree (trigger released)
@@ -163,7 +163,7 @@ flowchart TD
 
 The gate closes **first**, so no ball feeds while things move. Then the flywheel, hood and turret go home together.
 
-**Why does `shoot` also close the gate, if `home` already did?** After a normal release it's already closed, and `gate.set(false)` does nothing when the gate is already closed, so it costs nothing. It keeps `shoot` safe on its own, without depending on what ran before it. For example, an auto routine might have opened the gate for something else, or a test OpMode might schedule `shoot` without `home`.
+**Why does `shoot` also close the gate, if `home` already did?** After a normal release it's already closed, and closing a closed gate just sends the same position again, which is harmless. It keeps `shoot` safe on its own, without depending on what ran before it. For example, an auto routine might have opened the gate for something else, or a test OpMode might schedule `shoot` without `home`.
 
 <a name="auto"></a>
 ### 3.3 Auto
@@ -171,18 +171,18 @@ The gate closes **first**, so no ball feeds while things move. Then the flywheel
 In auto there's no trigger or operator, so the routine does two things the operator would do:
 
 1. **Turns the turret toward where the target will be** before shooting, with `turret.turnToCommand(angle)`. The robot's position on the path is known, so the angle is too.
-2. **Limits how long it shoots**, with `autoShoot(seconds)`:
+2. **Limits how long it shoots**, with `autoShootCommand(seconds)`:
 
 ```mermaid
 flowchart TD
-    A["autoShoot(seconds)<br/><b>sequential</b>"]
+    A["autoShootCommand(seconds)<br/><b>sequential</b>"]
     A --> RC["1. <b>race</b>"]
     RC --> SH["shoot"]
     RC --> W["waitMs(seconds)"]
     A --> HM["2. then home"]
 ```
 
-The `race` runs `shoot` until the timer runs out, then stops it. `home` then puts everything away. A typical auto step looks like: drive to a spot, `turret.turnToCommand(angle)`, `autoShoot(3)`, drive on.
+The `race` runs `shoot` until the timer runs out, then stops it. `home` then puts everything away. A typical auto step looks like: drive to a spot, `turret.turnToCommand(angle)`, `autoShootCommand(3)`, drive on.
 
 <a name="all-commands"></a>
 ### 3.4 All the commands
@@ -195,12 +195,12 @@ The `race` runs `shoot` until the timer runs out, then stops it. `home` then put
 | `idleCommand` | `Shooter` | set-state, instant | right away | shooter |
 | `trackCommand` | `Turret` | while-running | cancelled (end → `HOLD`) | turret |
 | `turnToCommand(deg)` | `Turret` | set-state, waits | turret is at that angle | turret |
-| `homeCommand` | `Turret` | set-state, waits | turret is at home (it's `turnToCommand(TURRET_HOME_DEG)`) | turret |
+| `homeCommand` | `Turret` | set-state, waits | turret is at home (it's `turnToCommand(TURRET_HOME)`) | turret |
 | `presetCommand(deg)` | `Turret` | setting, instant | right away | **none** (see 2.2) |
-| `aimShot` | `ShootingCommandsFactory` | runs every loop | cancelled | shooter, hood |
-| `feedBalls` | `ShootingCommandsFactory` | sequential | gate is open | – (its gate command requires the gate) |
-| `shoot`, `home` | `ShootingCommandsFactory` | groups | `shoot`: cancelled. `home`: when all parts are home. | – (the commands inside them do) |
-| `autoShoot(seconds)` | `ShootingCommandsFactory` | group | time is up and everything is home | – |
+| `aimShotCommand` | `ShootingCommandsFactory` | runs every loop | cancelled | shooter, hood |
+| `createFeedBallsCommand` | `ShootingCommandsFactory` | sequential | gate is open | – (its gate command requires the gate) |
+| `shootCommand()`, `homeCommand()` (the `shoot` and `home` trees) | `ShootingCommandsFactory` | groups | `shoot`: cancelled. `home`: when all parts are home. | – (the commands inside them do) |
+| `autoShootCommand(seconds)` | `ShootingCommandsFactory` | group | time is up and everything is home | – |
 
 Commands that run **at the same time** inside a tree never require the same part, so they never knock each other out.
 
@@ -235,7 +235,7 @@ Step 3 matters. Just stopping and starting the OpMode isn't enough, because `enc
 **The rules:**
 - **Auto always zeroes the turret.** At match setup the turret is placed at home, so this is the most reliable moment to set it.
 - **TeleOp only zeroes the turret if `encoderZeroed` is false.**
-- **Every auto should still end with `home`**, or with `autoShoot`, which ends with `home`, so TeleOp starts with the turret in a known place. If auto runs out of time before the turret gets home, nothing breaks: TeleOp keeps the count, so the angle is still right.
+- **Every auto should still end with `home`**, or with `autoShootCommand`, which ends with `home`, so TeleOp starts with the turret in a known place. If auto runs out of time before the turret gets home, nothing breaks: TeleOp keeps the count, so the angle is still right.
 - **When a turret object is created, it holds wherever it currently is.** It doesn't swing to home on its own when an OpMode starts.
 
 ---
@@ -293,14 +293,14 @@ classDiagram
         +getOperatorDpadRight()$ Button
     }
 
-    class ShootingCommands {
+    class ShootingCommandsFactory {
         <<static factory>>
-        +aimShot(Robot)$ Command
-        +feedBalls(Robot)$ Command
-        +shoot(Robot)$ Command
-        +home(Robot)$ Command
-        +autoShoot(Robot, seconds)$ Command
-        -readyToFire(Robot)$ boolean
+        +aimShotCommand()$ Command
+        +createFeedBallsCommand()$ Command
+        +shootCommand()$ Command
+        +homeCommand()$ Command
+        +autoShootCommand(seconds)$ Command
+        +readyToFire()$ boolean
     }
 
     class Shooter {
@@ -310,7 +310,8 @@ classDiagram
         +Shooter(HardwareMap)
         +setRPM(rpm)
         +idle()
-        +getRPM() double
+        +stop()
+        +getCurrentRPMs() double
         +isFlywheelReady() boolean
         +spinUpCommand() Command
         +idleCommand() Command
@@ -361,6 +362,7 @@ classDiagram
         +hoodToHome()
         +isAtTarget() boolean
         +homeCommand() Command
+        +periodic() Command
     }
 
     class Limelight {
@@ -389,13 +391,14 @@ classDiagram
 
     class Gate {
         -Servo gate
-        -boolean isOpen
+        -boolean open
         +Gate(HardwareMap)
         +open()
         +close()
-        +set(boolean)
+        +isOpen() boolean
         +openCommand() Command
         +closeCommand() Command
+        +periodic() Command
     }
 
     class ShotTable {
@@ -403,12 +406,13 @@ classDiagram
         -boolean loadedOk
         +ShotTable(jsonText)
         +fromAsset(HardwareMap)$ ShotTable
-        +loadedOk() boolean
-        +getMinRpm() double
-        +lookup(ty) ShotParams
+        +isLoadedOk() boolean
+        +getMinRpms() double
+        +fetchShotParams(ty) ShotParams
     }
 
     class ShotParams {
+        <<public static>>
         +double rpm
         +double hood
         +ShotParams(rpm, hood)
@@ -421,12 +425,12 @@ classDiagram
     Robot *-- Gate
     Robot *-- ShotTable
     Robot ..> Bindings : binds the trigger and dpad
-    Robot ..> ShootingCommands : shoot(), home()
+    Robot ..> ShootingCommandsFactory : shootCommand(), homeCommand()
     Turret --> Limelight : given in constructor, reads tx and frame time
     Turret --> TurretMode
     ShotTable --> ShotParams
-    ShootingCommands ..> Robot : uses its parts
-    ShootingCommands ..> Command : builds
+    ShootingCommandsFactory ..> Robot : Robot.getInstance()
+    ShootingCommandsFactory ..> Command : builds
 ```
 
 `Robot` makes and owns one of each part. The Limelight is made **first**, so the same one can be handed to the turret.
@@ -473,6 +477,9 @@ classDiagram
     class ServoTuningOpMode {
         +runOpMode()
     }
+    class FlywheelTuningOpMode {
+        +runOpMode()
+    }
 
     class Procedure {
         <<Pedro AutoTune>>
@@ -486,7 +493,7 @@ classDiagram
         <<generated with AI>>
         +run()
     }
-    class ShotTestOpMode {
+    class TestShotOpMode {
         <<generated with AI>>
         #runTuningOpMode() Double
     }
@@ -495,20 +502,21 @@ classDiagram
     LinearOpMode <|-- IvyAutoOpMode
     LinearOpMode <|-- TurretCalibrationOpMode
     LinearOpMode <|-- ServoTuningOpMode
+    LinearOpMode <|-- FlywheelTuningOpMode
     LinearOpMode <|-- TuningOpMode
     IvyManualOpMode <|-- BlueTeleOp
     IvyManualOpMode <|-- RedTeleOp
     IvyAutoOpMode <|-- BlueAuto
     IvyAutoOpMode <|-- RedAuto
     Procedure <|-- ShotTableTuner
-    TuningOpMode <|-- ShotTestOpMode
-    ShotTableTuner ..> ShotTestOpMode : runs one per test shot
+    TuningOpMode <|-- TestShotOpMode
+    ShotTableTuner ..> TestShotOpMode : runs one per test shot
 ```
 
 - **IvyManualOpMode and IvyAutoOpMode** hold all the OpMode logic. Each asks `allianceColor()` and sets `ALLIANCE_COLOR` **before** `Robot.init`. `allianceColor()` is **abstract** (shown in italics): the shared class doesn't fill it in, and each color version must.
 - **BlueTeleOp, RedTeleOp, BlueAuto and RedAuto** only fill in `allianceColor()`. These are what the drive team picks on the Driver Station. Blue Auto preselects Blue TeleOp, and Red Auto preselects Red TeleOp.
-- **TurretCalibrationOpMode** (Task 7) and **ServoTuningOpMode** (the tip in Task 1) are test tools. They create only the parts they need, not the whole `Robot`.
-- **ShotTableTuner** and **ShotTestOpMode** run in Pedro's AutoTune web page. They're generated from the prompt in [Appendix C](#appendix-c), so their exact names may differ.
+- **ServoTuningOpMode**, **FlywheelTuningOpMode** and **TurretCalibrationOpMode** are test tools, in `opmodes/`. They appear in the Driver Station's TeleOp list in the "Tuning" group. They create only the parts they need, not the whole `Robot`. The ones that use subsystems set `Robot.getInstance().telemetry` themselves, because the subsystems' `periodic()` commands write telemetry through `Robot`.
+- **ShotTableTuner** and **TestShotOpMode** are in `pedroPathing/Procedures/ShotTableTuner.java`, registered in `pedroPathing/Tuning.java`. They run in Pedro's AutoTune web page. They were generated with AI from the prompt in [Appendix C](#appendix-c).
 
 <a name="state-diagrams"></a>
 ## 5. State Diagrams
@@ -546,10 +554,10 @@ stateDiagram-v2
 
     state Shooting {
         [*] --> Looking : gate closed, flywheel to MIN_LAUNCH_RPM, turret TRACK
-        Looking --> Aiming : turret locked → aimShot sets RPM + hood
+        Looking --> Aiming : turret locked → aimShotCommand sets RPM + hood
         Aiming --> Looking : target lost
         Aiming --> Firing : first time ready → gate opens
-        Firing --> Firing : gate stays open, aimShot keeps adjusting
+        Firing --> Firing : gate stays open, aimShotCommand keeps adjusting
     }
 
     Shooting --> Homing : RT released → cancel shoot, schedule home
@@ -574,8 +582,8 @@ sequenceDiagram
     participant Sh as Shooter
     participant Tur as Turret
     participant LL as Limelight
-    participant Aim as aimShot
-    participant FB as feedBalls
+    participant Aim as aimShotCommand
+    participant FB as createFeedBallsCommand
     participant Hood
 
     Op->>Bnd: RT > 0.5 (pressed)
@@ -730,7 +738,9 @@ The team no longer uses SolversLib. Use the FTC SDK's own classes for hardware, 
 
 Add these named numbers. Most need to be measured or tuned on the real robot. Put the starting value in, and add a comment saying "TUNE" until it has been checked.
 
-**Tip: build a servo tuning OpMode first.** It's a small TeleOp where the dpad nudges a servo up or down by 0.01 and telemetry shows the position. You'll use it to find every servo number below.
+**Tuning tools (in `opmodes/`, "Tuning" group on the Driver Station).** The [tuning guide](tuning_guide.md) walks through using each one:
+- **Servo Tuning** (`ServoTuningOpMode`): finds every servo number below. Dpad left/right chooses the gate, hood or kicker. Press A to enable the chosen servo (nothing is sent to a servo until you do), then nudge it with dpad up/down (0.01) or the bumpers (0.05).
+- **Flywheel Tuning** (`FlywheelTuningOpMode`): finds `FLYWHEEL_KS` and `FLYWHEEL_KV`. It runs the wheel at a power you choose and shows the RPM and a KV estimate.
 
 #### Flywheel
 
@@ -740,10 +750,10 @@ Add these named numbers. Most need to be measured or tuned on the real robot. Pu
 | `MIN_LAUNCH_RPM` | Speed to spin up to before we know where the target is | Use the **lowest RPM in your shot table** (Task 8), so the wheel never has to slow down once it locks on. Start at about 2000 until the table exists. |
 | `FLYWHEEL_IDLE_RPM` | Speed between shots. **0 means coast** (no power). | Start at **0** to save battery. If the first shot takes too long to spin up, try about half of `MIN_LAUNCH_RPM` and check how fast the battery drains during a practice match. |
 | `FLYWHEEL_RPM_TOLERANCE` | How close to the target counts as "at speed" | Start at 50. Make it smaller if shots land inconsistently. |
-| `FLYWHEEL_KS` | Power needed just to overcome friction | Raise the motor power slowly from 0 in a test OpMode. The power where the wheel *just* starts turning is `KS`. |
-| `FLYWHEEL_KV` | Power needed per RPM | Run the wheel at a fixed power (say 0.8) and read the RPM on telemetry. `KV` = (power − `KS`) ÷ RPM. Check it at a second power (say 0.5). It should give nearly the same answer. |
-| `FLYWHEEL_KP` | How hard to correct when the speed is off | Start at 0. Once `KV` is good, raise it in small steps until the speed recovers quickly after a shot without wobbling. |
-| `NOMINAL_VOLTAGE` | Battery voltage the gains were tuned at | 12.0 |
+| `FLYWHEEL_KS` | Power needed just to overcome friction | In **Flywheel Tuning**, raise the power slowly from 0. The power where the wheel *just* starts turning is `KS`. |
+| `FLYWHEEL_KV` | Power needed per RPM | In **Flywheel Tuning**, run at about 0.8 power, let the RPM settle, and read the "KV estimate". It works out (power − `KS`) ÷ RPM, adjusted for battery voltage. Check it again at about 0.5. The two should be close; use their average. |
+| `FLYWHEEL_KP` | How hard to correct when the speed is off | Start at 0. Once `KV` is good and the Shooter class works (Task 5), raise it in small steps until the speed recovers quickly after a shot without wobbling. |
+| `FLYWHEEL_NOMINAL_VOLTAGE` | Battery voltage the gains were tuned at | 12.0 |
 
 #### Turret
 
@@ -752,9 +762,9 @@ Add these named numbers. Most need to be measured or tuned on the real robot. Pu
 | `TURRET_TICKS_PER_DEG` | Encoder ticks for one degree of turret rotation | (motor ticks per rev × how many motor turns per turret turn) ÷ 360. Check it with the calibration OpMode (Task 7). |
 | `TURRET_MIN_DEG` | Lowest safe angle | -135 |
 | `TURRET_MAX_DEG` | Highest safe angle | 225. The turret can't pass the angle between -135 and 225 (behind, on a diagonal). It was put there on purpose: it's a direction we rarely shoot from, while straight back (180) and the sides (±90) get room to adjust either way. Every direction can still be reached. The only cost is that a target just past the gap means a long swing the other way round. |
-| `TURRET_HOME_DEG` | Home angle | 0. Mark the home position on the robot. |
+| `TURRET_HOME` | Home angle | 0. Mark the home position on the robot. |
 | `TURRET_MAX_POWER` | Most power the turret may use | Already exists (0.6). Start at 0.3 while testing. |
-| `TURRET_KP`, `TURRET_KD` | Turret PID gains | Already exist. Raise `KP` until the turret reaches a target quickly. Add a little `KD` if it overshoots. |
+| `TURRET_KP`, `TURRET_KL`, `TURRET_KD` | Turret PID gains (`KL` is the integral gain) | Raise `KP` until the turret reaches a target quickly. Add a little `KD` if it overshoots. Leave `KL` at 0 unless the turret stops just short of its target. |
 | `TURRET_AIM_TOLERANCE_DEG` | How close counts as "aimed" | Start at 1.5. Make it bigger if the turret never says it's aimed, and smaller if shots miss to the side. |
 | `LOST_TIMEOUT_S` | How long after the last frame with the target the turret still counts as locked | 0.25. Raise it if the lock flickers. |
 | `TURRET_PRESET_FRONT_DEG` | Dpad up: face the front of the robot | 0 |
@@ -768,9 +778,10 @@ The presets are **relative to the robot**, so they're the same for red and blue.
 
 | Constant | What it means | Starting value / how to find it |
 |---|---|---|
-| `HOOD_HOME` | Hood servo position when stored | Use the servo tuning OpMode to find the stored position. |
-| `HOOD_MIN`, `HOOD_MAX` | Lowest and highest safe hood positions | Use the servo tuning OpMode to find where it stops before hitting anything. Never send a value outside these. |
-| `GATE_OPEN`, `GATE_CLOSED` | Gate servo positions | Use the servo tuning OpMode. |
+| `HOOD_HOME` | Hood servo position when stored | Use Servo Tuning to find the stored position. |
+| `HOOD_MIN`, `HOOD_MAX` | Lowest and highest safe hood positions | Use Servo Tuning to find where it stops before hitting anything. Never send a value outside these. |
+| `GATE_OPEN`, `GATE_CLOSED` | Gate servo positions | Use Servo Tuning. |
+| `GATE_SINGLE_SHOT_MS` | How long the shot tuner opens the gate to let exactly one ball through | 300. Raise it if the ball doesn't get through, and lower it if a second ball follows. |
 
 #### Limelight
 
@@ -786,24 +797,27 @@ All values should be `double`. Servo positions are fractions between 0 and 1.
 <a name="task-2"></a>
 ### Task 2: Gate (`subsystems/Gate.java`)
 
-The gate already has `open()` and `close()`. You're adding a way to set it from true/false without sending the servo the same position over and over, and two set-state commands.
+The gate opens to let balls up into the flywheel and closes to hold them back.
 
 **Fields:**
-- the gate servo (already there)
-- `isOpen`: true/false, starts as false
+- `gate`: the gate servo
+- `open`: true/false, whether the gate is open. Starts as false.
 
-**Constructor:** get the servo from the hardware map as a `Servo`, then send `GATE_CLOSED` **straight to the servo** with `setPosition`. Don't use `close()` here: `isOpen` already starts as false, so `close()` would see "already closed" and skip sending it, and the gate would start wherever it was left.
+**Constructor:** get the servo from the hardware map as a `Servo`, then call `close()`. That sends `GATE_CLOSED` to the servo, so the gate always starts closed.
 
-**Method `set(boolean open)`** returns nothing. Steps:
-1. If `open` is the same as `isOpen`, return right away. Nothing needs to change.
-2. If `open` is true, move the servo to `GATE_OPEN`. Otherwise move it to `GATE_CLOSED`.
-3. Save `open` into `isOpen`.
+**Method `open()`** sends `GATE_OPEN` to the servo with `setPosition`, and sets `open` to true.
 
-**Change `open()` and `close()`** so they just call `set(true)` and `set(false)`.
+**Method `close()`** sends `GATE_CLOSED` to the servo, and sets `open` to false.
 
-**Method `openCommand()`** returns an instant command that calls `open()` and requires `this`.
+**Method `isOpen()`** returns `open`.
 
-**Method `closeCommand()`** returns an instant command that calls `close()` and requires `this`.
+**Method `openCommand()`** returns `instant(this::open)`: a command that opens the gate and finishes right away.
+
+**Method `closeCommand()`** returns `instant(this::close)`.
+
+These two commands don't declare a requirement, because Ivy's `instant(...)` doesn't take one. That's fine for the gate: only `shoot` and `home` use these commands, and the trigger cancels one before scheduling the other.
+
+**Method `periodic()`** returns a command with **no** requirements. Every loop it adds whether the gate is open to telemetry.
 
 **Check your work:** bind one test button to `openCommand()` and another to `closeCommand()`, and watch the gate move.
 
@@ -840,6 +854,8 @@ Move the hood servo out of `Turret` into its own class. The hood just sits at wh
 - **done:** return `isAtTarget()`.
 - **requiring:** `this`.
 
+**Method `periodic()`** returns a command with **no** requirements. Every loop it adds the hood's target position to telemetry. (The servo's `getPosition()` returns the last position **sent**, not where the hood really is, so don't label it "actual".)
+
 **Check your work:** bind test buttons to `setPosition(HOOD_MIN)`, `setPosition(HOOD_MAX)` and `homeCommand()`, and watch the hood move.
 
 ---
@@ -847,7 +863,7 @@ Move the hood servo out of `Turret` into its own class. The hood just sits at wh
 <a name="task-4"></a>
 ### Task 4: Limelight (`subsystems/Limelight.java`)
 
-The Limelight class is the **only** place that reads the camera. Once per loop, its periodic reads the latest result, **picks which tag to use**, and saves that tag's numbers in fields. Everything else (the turret, `aimShot`) just asks for those saved numbers. That way every part of the robot uses the same tag from the same frame.
+The Limelight class is the **only** place that reads the camera. Once per loop, its periodic reads the latest result, **picks which tag to use**, and saves that tag's numbers in fields. Everything else (the turret, `aimShotCommand`) just asks for those saved numbers. That way every part of the robot uses the same tag from the same frame.
 
 We use the camera's numbers directly. `tx` aims the turret. `ty` is the key into the shot lookup table, so there's no need to measure heights or work out the real distance.
 
@@ -917,13 +933,15 @@ The flywheel only needs to remember **one number**: the speed it should be going
 
 **Method `idle()`** sets `targetRPM` to `FLYWHEEL_IDLE_RPM`.
 
-**Method `getRPM()`** returns a double. Steps:
+**Method `stop()`** sets `targetRPM` to 0, so the wheel coasts to a stop whatever the idle speed is. The tuning tools use it between tests.
+
+**Method `getCurrentRPMs()`** returns the current speed in RPM. Steps:
 1. *Local variable:* `ticksPerSecond`, from the motor's `getVelocity()`. It's in encoder ticks per second.
 2. Return `ticksPerSecond` × 60 ÷ `FLYWHEEL_TICKS_PER_REV`.
 
 **Method `isFlywheelReady()`** returns true only if **both**:
 - `targetRPM` is greater than 0
-- the difference between `getRPM()` and `targetRPM` (always positive) is no more than `FLYWHEEL_RPM_TOLERANCE`
+- the difference between `getCurrentRPMs()` and `targetRPM` (always positive) is no more than `FLYWHEEL_RPM_TOLERANCE`
 
 **Method `spinUpCommand()`** returns an instant command that calls `setRPM(MIN_LAUNCH_RPM)` and requires `this`.
 
@@ -933,11 +951,11 @@ The flywheel only needs to remember **one number**: the speed it should be going
 1. *Local variable:* `power`, starts at 0.
 2. If `targetRPM` is more than 0:
    1. *Local variable:* `feedforward` = `FLYWHEEL_KS` + `FLYWHEEL_KV` × `targetRPM`. This is the power that *should* hold the target speed.
-   2. *Local variable:* `feedback` = `FLYWHEEL_KP` × (`targetRPM` − `getRPM()`). This adds power when the wheel is too slow, which also makes it spin up faster.
-   3. `power` = (`feedforward` + `feedback`) × `NOMINAL_VOLTAGE` ÷ battery voltage. This gives the same speed on a fresh or tired battery.
+   2. *Local variable:* `feedback` = `FLYWHEEL_KP` × (`targetRPM` − `getCurrentRPMs()`). This adds power when the wheel is too slow, which also makes it spin up faster.
+   3. `power` = (`feedforward` + `feedback`) × `FLYWHEEL_NOMINAL_VOLTAGE` ÷ battery voltage. This gives the same speed on a fresh or tired battery.
 3. Keep `power` between 0 and 1. **Never negative**, so the motor never brakes the wheel. If it's going faster than the target, it just coasts down.
 4. Set the motor power to `power`.
-5. Add `getRPM()` and `targetRPM` to telemetry.
+5. Add `getCurrentRPMs()` and `targetRPM` to telemetry.
 
 If `FLYWHEEL_IDLE_RPM` is 0, idling gives power 0, and the float setting makes the wheel coast.
 
@@ -957,7 +975,7 @@ The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands chang
 
 **Fields:**
 - the turret motor, a `DcMotorEx` (replaces the SolversLib `MotorEx`)
-- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, 0 and `TURRET_KD` (replaces the SolversLib one)
+- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, `TURRET_KL` and `TURRET_KD` (replaces the SolversLib one)
 - `limelight`: passed into the constructor
 - `mode`: starts as `HOLD`
 - `targetDeg`: set in the constructor
@@ -1014,7 +1032,7 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
   - **done:** return `atTarget()`.
   - No **end** step: the turret keeps holding that angle.
   - **requiring:** `this`.
-- **`homeCommand()`** returns `turnToCommand(TURRET_HOME_DEG)`.
+- **`homeCommand()`** returns `turnToCommand(TURRET_HOME)`.
 - **`presetCommand(double deg)`** returns an instant command that calls `usePreset(deg)`. It has **no** requirement (see section 2.2).
 
 **Method `periodic()`** returns a command with **no** requirements. Its **execute** step does this every loop:
@@ -1047,12 +1065,14 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 
 A TeleOp just for the turret. Use it to check `TURRET_TICKS_PER_DEG`, test the angle limits, and find which way is positive, so the left and right presets are the right way round.
 
+**This OpMode has already been written** (generated with AI). It shows the raw encoder ticks straight from the motor, so those are real from the start. The angles, the button moves and `tx` only work once the Turret (Task 6) and Limelight (Task 4) are finished. The steps below describe what it does.
+
 It reads the gamepad directly. It doesn't use `Robot`, `Bindings` or the shoot commands, so it stays simple.
 
 **Before you start:** put the turret at home. The turret zeroes its encoder when this OpMode starts if nothing has zeroed it yet.
 
 **`runOpMode` steps:**
-1. Set `OP_MODE_TYPE` to `TELEOP` and call `Scheduler.reset()`.
+1. Set `OP_MODE_TYPE` to `TELEOP`, call `Scheduler.reset()`, and set `Robot.getInstance().telemetry` to this OpMode's telemetry. The subsystems' `periodic()` commands write telemetry through `Robot`, and `Robot.init` isn't called here.
 2. Create a `Limelight`, then a `Turret`, passing it the Limelight.
 3. Schedule the turret's and the Limelight's `periodic()` commands.
 4. *Local variables:* a loop timer, and `lastTime`.
@@ -1101,7 +1121,7 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 - The rows can be in any order. The code sorts them.
 - **If the camera's mount, tilt or crosshair height ever changes, every row is wrong** and the table must be tuned again.
 
-**Helper class `ShotParams`** (can live inside `ShotTable`) has two fields, `rpm` and `hood`, and a constructor that sets both.
+**Helper class `ShotParams`** lives inside `ShotTable`. It has two fields, `rpm` and `hood`, and a constructor that sets both. Make it a **`public static`** class, so `ShootingCommandsFactory` and the tuning tools can read `rpm` and `hood`. A `private` inner class can only be used inside `ShotTable`.
 
 **Fields:**
 - `table`: a `TreeMap` from `ty` (Double) to `ShotParams`. A `TreeMap` keeps its keys sorted, which the lookup needs.
@@ -1111,13 +1131,13 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 2. For each item in `rows`, `put` its `ty` into `table` with a new `ShotParams` of its `rpm` and `hood`.
 3. If the text is broken or `rows` is empty, **don't crash**. A crash at init would stop the whole robot, including driving. Instead, put one safe row in the table (`MIN_LAUNCH_RPM` and `HOOD_HOME` at `ty` 0) and remember that loading failed.
 
-**Method `loadedOk()`** returns false if loading failed, so `Robot` can warn about it.
+**Method `isLoadedOk()`** returns false if loading failed, so `Robot` can warn about it.
 
 **Static method `fromAsset(HardwareMap hardwareMap)`** opens `shot_table.json` from the app's assets (through `hardwareMap.appContext`), reads the whole file into a String, and returns `new ShotTable(text)`. If the file can't be opened, it passes empty text, which triggers the safe fallback.
 
-**Method `getMinRpm()`** returns the lowest `rpm` in the table. Use it to check `MIN_LAUNCH_RPM` matches.
+**Method `getMinRpms()`** returns the lowest `rpm` in the table. Use it to check `MIN_LAUNCH_RPM` matches.
 
-**Method `lookup(double ty)`** returns a `ShotParams`. Steps:
+**Method `fetchShotParams(double ty)`** returns a `ShotParams`, blending between rows. (`table.get(ty)` alone isn't enough: it only finds a `ty` that's exactly in the table.) Steps:
 1. *Local variable:* `clampedTy`, which is `ty` kept between the table's first key and last key. Off the edge of the table, use the closest row.
 2. *Local variables:* `low`, the entry with the biggest key **at or below** `clampedTy` (`floorEntry`), and `high`, the entry with the smallest key **at or above** it (`ceilingEntry`).
 3. If `low` and `high` have the same key, return `low`'s value.
@@ -1130,82 +1150,84 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 
 **Check your work:**
 1. Create `shot_table.json` with the made-up rows above.
-2. In a test OpMode, load it with `fromAsset` and print `loadedOk()`, plus `lookup` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
-3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts, `loadedOk()` is false, and the warning shows.
+2. In a test OpMode, load it with `fromAsset` and print `isLoadedOk()`, plus `fetchShotParams` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
+3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts, `isLoadedOk()` is false, and the warning shows.
 
 <a name="shot-tuner"></a>
 #### Filling the table: the shot tuner
 
 The real numbers come from testing shots on the field. That's done with a **shot tuner** that runs in **Pedro's AutoTune web page**, the same page used to tune Pedro Pathing. It's a robot-hosted page: connect a laptop to the robot's Wi-Fi and open `http://192.168.43.1:10158`. AutoTune's source code is at [github.com/Pedro-Pathing/AutoTune](https://github.com/Pedro-Pathing/AutoTune).
 
-The shot tuner isn't written by hand. Once the shooter commands and hood work, **generate it with an AI coding assistant**, using the prompt in [Appendix C](#appendix-c). What it does:
+The shot tuner wasn't written by hand. **It has already been generated with AI**, from the prompt in [Appendix C](#appendix-c): `pedroPathing/Procedures/ShotTableTuner.java`, registered in `pedroPathing/Tuning.java`. It needs the Shooter, Hood, Gate, Limelight and Turret tracking to work (Tasks 2–6) before it does anything useful. What it does:
 
-1. **The web page asks for an RPM and a hood position.** It fills them in with what the current table would use at this spot, as a starting guess.
+1. **The web page asks for an RPM and a hood position.** The first time it suggests `MIN_LAUNCH_RPM` and `HOOD_HOME`. After that, it starts from the last numbers you tried. The page won't accept an RPM above 6000, or a hood position outside `HOOD_MIN` to `HOOD_MAX`.
 2. **A short test runs on the robot.** The turret tracks the target, and the flywheel and hood go to those settings. The Driver Station shows `ty`, the live RPM, and whether the turret is locked. When everything is steady, the operator presses a gamepad button to fire **one** ball, then presses Stop on the web page. The test hands back the `ty` at the moment of the shot.
 3. **The web page asks whether it scored.** If yes, it keeps the row (`ty`, RPM, hood). If no, it asks for new numbers and tries again at the same spot.
 4. **Move to the next spot and repeat.** Aim for 5 to 7 spots, from closest to farthest.
-5. **When finished, the page shows the whole table as JSON.** Paste it into `shot_table.json`, commit, and deploy.
+5. **When finished, the page shows the whole table as JSON.** Paste it into `shot_table.json`, commit, and deploy. A backup copy is also saved on the robot as `/sdcard/FIRST/shot_table_tuned.json`, in case the page gets closed by mistake.
 
 ---
 
 <a name="task-9"></a>
-### Task 9: ShootingCommands (`commands/ShootingCommands.java`, new)
+### Task 9: ShootingCommandsFactory (`commands/ShootingCommandsFactory.java`)
 
-This is a **factory class**: a class of static methods that **make** commands. It has no fields and is never created with `new`. Each method takes the `Robot`, so it can reach every part, and returns a new `Command`. See Appendix A.7.
+This is a **factory class**: a class of static methods that **make** commands. It has no fields and is never created with `new`. Each method gets the parts it needs from `Robot.getInstance()` and returns a new `Command`. See Appendix A.7.
+
+`Robot`'s parts (shooter, turret, hood, Limelight, gate and shot table) must be reachable from here, as public fields or getters (Task 10).
 
 Only commands that combine **several** subsystems go here. The single-subsystem commands were built in Tasks 2–6; this class just uses them.
 
 #### Building blocks
 
-**Private method `readyToFire(robot)`** returns true only if **all three** are true:
+**Method `readyToFire()`** returns true only if **all three** are true:
 - the turret is aimed (`turret.isAimed()`)
 - the flywheel is ready (`shooter.isFlywheelReady()`)
 - the hood is at its target (`hood.isAtTarget()`)
 
-**`aimShot(robot)`** returns a command that runs every loop until cancelled. *(Steps 4–5)* Every loop:
+**`aimShotCommand()`** returns a command that runs every loop until cancelled. *(Steps 4–5)* Every loop:
 1. If the turret is **not** locked, do nothing this loop. The flywheel and hood keep their last settings.
-2. *Local variable:* `shot` = shot table `lookup` of the Limelight's `getFilteredTy()`.
+2. *Local variable:* `shot` = the shot table's `fetchShotParams` for the Limelight's `getFilteredTy()`.
 3. Call the shooter's `setRPM` with the bigger of `shot.rpm` and `MIN_LAUNCH_RPM`.
 4. Call the hood's `setPosition(shot.hood)`.
 
 It requires the shooter and the hood.
 
-**`feedBalls(robot)`** returns a `sequential` of: *(Steps 6–8)*
-1. `waitUntil` `readyToFire` is true. *(Step 6)*
+**`createFeedBallsCommand()`** returns a `sequential` of: *(Steps 6–8)*
+1. `waitUntil` `readyToFire()` is true. *(Step 6)*
 2. `gate.openCommand()`. *(Step 7)*
 
-The gate then **stays open** until `home` closes it, so the balls feed one after another. *(Step 8)*
+The gate then **stays open** until `homeCommand()` closes it, so the balls feed one after another. *(Step 8)*
 
 #### Putting them together
 
-**`shoot(robot)`** returns this tree (see section 3.1):
+**`shootCommand()`** returns this tree (see section 3.1):
 
 - `sequential` of:
   1. `parallel` of `gate.closeCommand()` and `shooter.spinUpCommand()` *(Step 1)*
   2. `parallel` of: *(Steps 2–8)*
      - `turret.trackCommand()`
-     - `aimShot(robot)`
-     - `feedBalls(robot)`
+     - `aimShotCommand()`
+     - `createFeedBallsCommand()`
 
-**`home(robot)`** returns this tree (see section 3.2): *(Step 9)*
+**`homeCommand()`** returns this tree (see section 3.2): *(Step 9)*
 
 - `sequential` of:
   1. `gate.closeCommand()`
   2. `parallel` of `shooter.idleCommand()`, `hood.homeCommand()` and `turret.homeCommand()`
 
-Every command in `home` is a **set-state** command, so `home` puts each part in a known state by itself. It doesn't depend on any `end` step having run.
+Every command in the home tree is a **set-state** command, so it puts each part in a known state by itself. It doesn't depend on any `end` step having run.
 
-**`autoShoot(robot, double seconds)`** returns this tree (see section 3.3):
+**`autoShootCommand(double seconds)`** returns this tree (see section 3.3):
 
 - `sequential` of:
-  1. `race` of `shoot(robot)` and `waitMs` for `seconds` × 1000 milliseconds
-  2. `home(robot)`
+  1. `race` of `shootCommand()` and `waitMs` for `seconds` × 1000 milliseconds
+  2. `homeCommand()`
 
 **Check your work:**
-1. With the turret tracking (from the Task 6 test), schedule `aimShot` too. The RPM and hood should change as you drive closer and farther.
-2. Test `home` on its own.
-3. Test the full `shoot` (Task 10).
-4. In a test auto, schedule `turret.turnToCommand(angle)` followed by `autoShoot(robot, 3)`. The turret should turn, lock on, shoot for about 3 seconds, and then put everything home.
+1. With the turret tracking (from the Task 6 test), schedule `aimShotCommand()` too. The RPM and hood should change as you drive closer and farther.
+2. Test `homeCommand()` on its own.
+3. Test the full `shootCommand()` (Task 10).
+4. In a test auto, schedule `turret.turnToCommand(angle)` followed by `autoShootCommand(3)`. The turret should turn, lock on, shoot for about 3 seconds, and then put everything home.
 
 ---
 
@@ -1223,11 +1245,11 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 - **In `init`**, steps:
   1. Create the Limelight **once**.
   2. Create the turret, passing it the Limelight.
-  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. If `loadedOk()` is false, show a clear telemetry warning, like "SHOT TABLE FAILED TO LOAD".
+  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. If `isLoadedOk()` is false, show a clear telemetry warning, like "SHOT TABLE FAILED TO LOAD".
   4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue. `ALLIANCE_COLOR` must already be set by the OpMode (see "Red and blue OpModes" below).
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):
-  1. *Local variables:* `shoot` = `ShootingCommands.shoot(this)` and `home` = `ShootingCommands.home(this)`. Make each **once**, so the button cancels the same command it scheduled.
+  1. *Local variables:* `shoot` = `ShootingCommandsFactory.shootCommand()` and `home` = `ShootingCommandsFactory.homeCommand()`. Make each **once**, so the button cancels the same command it scheduled.
   2. Get the operator right trigger button once.
   3. **When pressed** (use the version that takes plain code, not a command): cancel `home`, then schedule `shoot`.
   4. **When released**: cancel `shoot`, then schedule `home`.
@@ -1252,7 +1274,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
   2. Call `Scheduler.execute()`.
   3. Call `telemetry.update()`. Without it, nothing added to telemetry ever appears on the Driver Hub, and every "check telemetry" test in this guide shows nothing.
 
-**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. For example, a sequence of: drive to a spot, `turret.turnToCommand(angle)`, `autoShoot(robot, 3)`, drive away. Every auto should end with the turret home (section 3.5).
+**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. For example, a sequence of: drive to a spot, `turret.turnToCommand(angle)`, `autoShootCommand(3)`, drive away. Every auto should end with the turret home (section 3.5).
 
 **Clean-up:** once this works, delete the empty `AutoShootCommand.java` and `ManualShoot.java`, along with the other legacy command classes.
 
@@ -1270,12 +1292,14 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 <a name="tuning"></a>
 ## 8. Tuning order
 
+The [tuning guide](tuning_guide.md) walks through each of these steps with the tuning OpModes.
+
 - [ ] Find the servo numbers (`GATE_*`, `HOOD_*`) with the servo tuning OpMode.
 - [ ] Limelight: set up the pipelines and crosshair (`limelight_setup.md`).
 - [ ] Turret: use the calibration OpMode (Task 7) to check `TURRET_TICKS_PER_DEG`, the limits, and the side preset signs.
 - [ ] Limelight: confirm the sign of `tx`, and check that `ty` changes smoothly as you drive closer and farther.
-- [ ] Flywheel: find `KS`, then `KV` (open-loop RPM within about 5%), then `KP`.
-- [ ] Shot table: generate the shot tuner ([Appendix C](#appendix-c)), then use it at 5–7 spots on the field. Paste its JSON into `shot_table.json`, commit and deploy. Then set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpm()`).
+- [ ] Flywheel: find `KS` and `KV` with Flywheel Tuning, then `KP` once the Shooter class works.
+- [ ] Shot table: use the shot tuner at 5–7 spots on the field. Paste its JSON into `shot_table.json`, commit and deploy. Then set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpms()`).
 - [ ] Set `FLYWHEEL_RPM_TOLERANCE` tight enough for consistent shots.
 - [ ] Try `FLYWHEEL_IDLE_RPM` at 0 first. Only raise it if spin-up is too slow, and check the battery after a full practice match.
 - [ ] Once the hood servo is chosen, replace the `isAtTarget()` stub.
@@ -1288,7 +1312,7 @@ Every command in `home` is a **set-state** command, so `home` puts each part in 
 These aren't needed to get shooting working. Try them if testing shows a need.
 
 - **Automatic search.** If the target isn't in view, the turret could look for it on its own. It would first go back to where it last saw the target, then sweep back and forth across its range. This needs search states inside `TRACK`, so only add it if the dpad presets aren't enough.
-- **Close the gate between shots.** If the flywheel loses too much speed when balls feed back to back, change `feedBalls` into a **loop** of a sequential of four steps: wait until ready, open the gate, wait until **not** ready, close the gate. Each ball then waits for the flywheel to recover. A related option is closing the gate whenever the turret loses its lock, so no ball fires while it's off target.
+- **Close the gate between shots.** If the flywheel loses too much speed when balls feed back to back, change `createFeedBallsCommand` into a **loop** of a sequential of four steps: wait until ready, open the gate, wait until **not** ready, close the gate. Each ball then waits for the flywheel to recover. A related option is closing the gate whenever the turret loses its lock, so no ball fires while it's off target.
 - **Bulk reads.** Each encoder read is a separate trip to the hub. The hub can read everything at once each loop ("bulk caching"), which makes loops faster and tracking smoother. Test with Pedro's driving afterwards, to check nothing changes.
 - **Camera delay correction.** Each frame is a little old by the time the code sees it, and the turret may have moved since. Remembering the turret's angle when the frame was taken, rather than using the current angle, aims more precisely while the turret is moving.
 - **Smarter starting angle.** Use Pedro's robot position to work out where the goal is, and point the turret there automatically instead of using a preset.
@@ -1395,7 +1419,7 @@ public Command turnToCommand(double deg) {
 }
 
 public Command homeCommand() {
-    return turnToCommand(TURRET_HOME_DEG);
+    return turnToCommand(TURRET_HOME);
 }
 ```
 
@@ -1439,8 +1463,8 @@ public Command periodic() {
             double power = 0;
             if (targetRPM > 0) {
                 double feedforward = FLYWHEEL_KS + FLYWHEEL_KV * targetRPM;
-                double feedback    = FLYWHEEL_KP * (targetRPM - getRPM());
-                power = (feedforward + feedback) * NOMINAL_VOLTAGE / battery.getVoltage();
+                double feedback    = FLYWHEEL_KP * (targetRPM - getCurrentRPMs());
+                power = (feedforward + feedback) * FLYWHEEL_NOMINAL_VOLTAGE / battery.getVoltage();
             }
             power = Math.max(0, Math.min(1, power));   // never negative: coast, don't brake
             flywheelMotor.setPower(power);
@@ -1508,22 +1532,24 @@ public boolean isLocked() {
 import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.*;
 
-public final class ShootingCommands {
+public final class ShootingCommandsFactory {
 
-    private ShootingCommands() {}   // never created with new
+    private ShootingCommandsFactory() {}   // never created with new
 
-    public static Command shoot(Robot r) {
+    public static Command shootCommand() {
+        Robot r = Robot.getInstance();
         return sequential(
             parallel(r.gate.closeCommand(), r.shooter.spinUpCommand()),
             parallel(
                 r.turret.trackCommand(),
-                aimShot(r),
-                feedBalls(r)
+                aimShotCommand(),
+                createFeedBallsCommand()
             )
         );
     }
 
-    public static Command home(Robot r) {
+    public static Command homeCommand() {
+        Robot r = Robot.getInstance();
         return sequential(
             r.gate.closeCommand(),
             parallel(
@@ -1534,20 +1560,24 @@ public final class ShootingCommands {
         );
     }
 
-    public static Command feedBalls(Robot r) {
+    public static Command createFeedBallsCommand() {
+        Robot r = Robot.getInstance();
         return sequential(
-            waitUntil(() -> readyToFire(r)),
+            waitUntil(ShootingCommandsFactory::readyToFire),
             r.gate.openCommand()
         );
     }
 
-    private static boolean readyToFire(Robot r) {
+    public static boolean readyToFire() {
+        Robot r = Robot.getInstance();
         return r.turret.isAimed()
             && r.shooter.isFlywheelReady()
             && r.hood.isAtTarget();
     }
 }
 ```
+
+This needs `Robot`'s parts to be reachable from outside `Robot` (public fields, as here, or getters).
 
 <a name="a8"></a>
 ### A.8 Picking the closest tag, and sticking with it (Limelight)
@@ -1626,7 +1656,7 @@ The turret is pointing at 10°. The target is at 40°, so the camera sees it 30�
 | 0 | Idle | 0 | 0 | 0 (coasting) | false |
 | 1 | Trigger pressed: `spinUpCommand` | 2400 | 0 | 1.0 (feedforward + a big correction, capped at 1) | false |
 | 5 | Spinning up | 2400 | 1500 | 1.0 | false |
-| 10 | Turret locks: `aimShot` sets the table speed | **2900** | 2300 | 1.0 | false |
+| 10 | Turret locks: `aimShotCommand` sets the table speed | **2900** | 2300 | 1.0 | false |
 | 20 | Nearly there | 2900 | 2860 | 0.79 | **true** (within 50) |
 | 21 | Turret aimed, hood ready → **gate opens** | 2900 | 2870 | 0.78 | true |
 | 23 | Ball hits the wheel | 2900 | 2700 | 0.98 (correction adds power) | false |
@@ -1640,7 +1670,9 @@ With the gate staying open, the next ball may arrive while the wheel is still re
 <a name="appendix-c"></a>
 ## Appendix C – Prompt for generating the shot tuner
 
-Use this prompt with an AI coding assistant (for example, Claude Code) that can read and edit the repo. **Only use it once these work on the robot:** Shooter, Hood, Gate, Limelight, Turret tracking, and `ShotTable` loading (Tasks 2–8).
+**This prompt has already been used**: it produced `pedroPathing/Procedures/ShotTableTuner.java`. It's kept here in case the tuner ever needs to be regenerated, for example after big changes to the subsystems.
+
+Use it with an AI coding assistant (for example, Claude Code) that can read and edit the repo.
 
 Review what it writes like any other code: read it, build it, test it, and open a pull request.
 
@@ -1662,10 +1694,10 @@ and don't invent APIs.
   don't add or use anything from it.
 
 ## What already exists (use these; don't rewrite them)
-- subsystems: Shooter (setRPM, idle, getRPM, isFlywheelReady, periodic), Hood (setPosition,
+- subsystems: Shooter (setRPM, idle, stop, getCurrentRPMs, isFlywheelReady, periodic), Hood (setPosition,
   hoodToHome, isAtTarget), Gate (open, close), Limelight (hasValidTarget, getFilteredTy,
   pipelineSwitcher, periodic), Turret (trackCommand, isLocked, isAimed, periodic).
-- shooting/ShotTable: loads TeamCode/src/main/assets/shot_table.json and has lookup(ty) -> ShotParams(rpm, hood).
+- shooting/ShotTable: loads TeamCode/src/main/assets/shot_table.json and has fetchShotParams(ty) -> ShotParams(rpm, hood).
 - globals/Constants: all tuning constants, BLUE_PIPELINE and RED_PIPELINE.
 - Pedro AutoTune tuners in pedroPathing/Procedures (OtosTuner, MecanumTuner, ForesightTuner, Tests)
   and their registration in pedroPathing/Tuning.java with @Tuner static methods.

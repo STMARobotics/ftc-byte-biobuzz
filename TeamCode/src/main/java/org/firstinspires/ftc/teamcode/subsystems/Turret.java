@@ -106,7 +106,7 @@ public class Turret {
     }
 
     // TODO: 11/30/26 implement me
-    public Command turnToCommand(){
+    public Command turnToCommand(double deg){
         return Command.NOOP;
     }
 

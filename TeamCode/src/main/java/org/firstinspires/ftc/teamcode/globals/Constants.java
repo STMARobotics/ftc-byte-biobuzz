@@ -113,5 +113,9 @@ public class Constants {
     // TUNE
     public static final double GATE_OPEN = 1;
     public static final double GATE_CLOSED = 0;
+    // How long the shot table tuner opens the gate to let ONE ball through.
+    // Long enough for one ball, short enough that a second one doesn't follow.
+    // TUNE
+    public static final long GATE_SINGLE_SHOT_MS = 300;
 
 }

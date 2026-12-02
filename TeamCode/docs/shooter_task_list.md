@@ -9,6 +9,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 | [turret_shoot_command.md](turret_shoot_command.md) | The design: how everything fits together, plus a build guide for each class |
 | [potential_issues.md](potential_issues.md) | Problems in the current code, and how to fix them |
 | [limelight_setup.md](limelight_setup.md) | Setting up the Limelight camera itself |
+| [tuning_guide.md](tuning_guide.md) | How to use the tuning OpModes, step by step |
 
 ---
 
@@ -18,7 +19,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 - **Check things off as you finish them.** In GitHub, open this file, click the pencil (edit) icon, and change `- [ ]` to `- [x]`. Then commit the change.
 - **Only check off a step once it's tested**, not just written.
 - **One branch per task.** Name it after the task, like `t06-gate`. When the task is done, open a pull request and ask someone to look it over.
-- **Stuck for more than 30 minutes? Ask.** That's normal, especially on Turret and ShootingCommands.
+- **Stuck for more than 30 minutes? Ask.** That's normal, especially on Turret and ShootingCommandsFactory.
 - **To reassign a task,** change the name next to it in the summary and in the task itself.
 
 ---
@@ -31,19 +32,19 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 | T01 | Fix the OpMode loops | `IvyManualOpMode`, `IvyAutoOpMode` | T00 | Mollie (@molliemur) |
 | T02 | Constants | `Constants` | T00 | Mollie (@molliemur) |
 | T03 | Class skeletons | new subsystem and command files | T02 | Mollie (@molliemur) |
-| T04 | Servo tuning OpMode | new OpMode | T02 | Mollie (@molliemur) |
+| T04 | Servo tuning OpMode | `ServoTuningOpMode` | T02 | Mollie (@molliemur) |
 | T05 | Limelight camera setup | (camera and web interface) | tag IDs from the game manual | Mollie (@molliemur) |
 | T06 | Gate | `Gate` | T03, T04 | Mollie (@molliemur) |
 | T07 | Hood | `Hood` | T03, T04 | Mollie (@molliemur) |
 | T08 | Limelight class | `Limelight` | T03, T05 | Mollie (@molliemur) |
 | T09 | Shooter (flywheel) | `Shooter` | T03 | Mollie (@molliemur) |
 | T10 | Turret | `Turret` | T03, T08 | Mollie (@molliemur) |
-| T11 | Turret calibration OpMode | new OpMode | T10 | Mollie (@molliemur) |
+| T11 | Turret calibration OpMode | `TurretCalibrationOpMode` | T10 | Mollie (@molliemur) |
 | T12 | Shot table (code and JSON file) | `ShotTable`, `shot_table.json` | T03 | Mollie (@molliemur) |
 | T13 | Bindings | `Bindings` | T00 | Mollie (@molliemur) |
-| T14 | ShootingCommands | `ShootingCommandsFactory` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
+| T14 | ShootingCommandsFactory | `ShootingCommandsFactory` | T03 (testing needs T06–T10, T12) | Mollie (@molliemur) |
 | T15 | Wiring it together, and red/blue OpModes | `Robot`, OpModes | T01, T13, T14 | Mollie (@molliemur) |
-| T16 | Shot tuner (generated with AI) | new AutoTune tuner | T06–T12 | Mollie (@molliemur) |
+| T16 | Shot tuner (generated with AI) | `ShotTableTuner` | T06–T12 | Mollie (@molliemur) |
 | T17 | Tuning and filling the shot table | `Constants`, `shot_table.json` | T15, T16 | Mollie (@molliemur) |
 | T18 | Full robot test | – | T17 | Mollie (@molliemur) |
 | T19 | Clean-up | legacy files | T18 | Mollie (@molliemur) |
@@ -51,9 +52,9 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 **Progress:**
 
 - [ ] T00 Read the design and get set up
-- [ ] T01 Fix the OpMode loops
-- [ ] T02 Constants
-- [ ] T03 Class skeletons
+- [X] T01 Fix the OpMode loops
+- [X] T02 Constants
+- [X] T03 Class skeletons
 - [ ] T04 Servo tuning OpMode
 - [ ] T05 Limelight camera setup
 - [ ] T06 Gate
@@ -64,7 +65,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 - [ ] T11 Turret calibration OpMode
 - [ ] T12 Shot table (code and JSON file)
 - [ ] T13 Bindings
-- [ ] T14 ShootingCommands
+- [ ] T14 ShootingCommandsFactory
 - [ ] T15 Wiring it together, and red/blue OpModes
 - [ ] T16 Shot tuner (generated with AI)
 - [ ] T17 Tuning and filling the shot table
@@ -93,7 +94,7 @@ flowchart LR
     T03 --> T12[T12 Shot table code]
     T08 --> T10[T10 Turret]
     T10 --> T11[T11 Calibration OpMode]
-    T03 --> T14[T14 ShootingCommands]
+    T03 --> T14[T14 ShootingCommandsFactory]
     T01 --> T15[T15 Wiring]
     T13 --> T15
     T14 --> T15
@@ -113,7 +114,7 @@ flowchart LR
     T18 --> T19[T19 Clean-up]
 ```
 
-**Why T03 matters:** once the skeletons exist, every class has its methods (even if they're empty), so the code **compiles**. People can then write Gate, Hood, Shooter, ShotTable and ShootingCommands at the same time without waiting for each other.
+**Why T03 matters:** once the skeletons exist, every class has its methods (even if they're empty), so the code **compiles**. People can then write Gate, Hood, Shooter, ShotTable and ShootingCommandsFactory at the same time without waiting for each other.
 
 ---
 
@@ -188,7 +189,7 @@ This is a small task, but everything else needs it. Without it, no button works 
 ## T03 – Class skeletons
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** `subsystems/Hood.java`, `shooting/ShotTable.java`, `commands/ShootingCommands.java` (new), plus `Gate`, `Shooter`, `Turret`, `Limelight` (existing)
+**Files:** `subsystems/Hood.java`, `shooting/ShotTable.java`, `commands/ShootingCommandsFactory.java` (new), plus `Gate`, `Shooter`, `Turret`, `Limelight` (existing)
 **Read:** [Class diagram 4.1, Robot code](turret_shoot_command.md#class-diagram-robot)
 
 Make every class and method from class diagram 4.1 exist, **with empty bodies**, so the code compiles and others can work at the same time.
@@ -208,14 +209,14 @@ Make every class and method from class diagram 4.1 exist, **with empty bodies**,
 ## T04 – Servo tuning OpMode
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** new `Opmode/ServoTuningOpMode.java`
-**Read:** the tip at the start of [Task 1](turret_shoot_command.md#task-1)
+**Files:** `opmodes/ServoTuningOpMode.java`
+**Read:** [Tuning guide, step 1](tuning_guide.md#1-servo-positions-servo-tuning)
 
-A small TeleOp for finding servo positions safely.
+A small TeleOp for finding servo positions safely. The OpMode itself has already been written (generated with AI); what's left is checking it and using it to find the numbers.
 
-- [ ] Choose which servo to move (for example, A for gate, B for hood)
-- [ ] Dpad up and down nudge the chosen servo by 0.01
-- [ ] Telemetry shows which servo is chosen and its position
+- [X] Write the OpMode: dpad left/right chooses the gate, hood or kicker; A enables the chosen servo (nothing is sent to it until then); dpad up/down nudges by 0.01 and the bumpers by 0.05; telemetry shows the chosen servo and its position
+- [ ] Read through the code and make sure you understand it
+- [ ] Build, deploy, and check it appears as "Servo Tuning" in the TeleOp list
 - [ ] Find and write down: `GATE_OPEN`, `GATE_CLOSED`, `HOOD_HOME`, `HOOD_MIN`, `HOOD_MAX`
 - [ ] Put those numbers into `Constants.java`
 
@@ -252,8 +253,8 @@ The crosshair step needs the turret working, so it's done in T11.
 **Read:** [Task 2](turret_shoot_command.md#task-2), [Appendix A.2](turret_shoot_command.md#a2)
 
 - [X] Constructor sends `GATE_CLOSED` straight to the servo
-- [X] `isOpen` field and `set(boolean)`
-- [X] `open()` and `close()` call `set`
+- [X] `open` field and `isOpen()`
+- [X] `open()` and `close()` send the servo position and update `open`
 - [X] `openCommand()` and `closeCommand()`
 
 **Done when:**
@@ -308,7 +309,7 @@ The crosshair step needs the turret working, so it's done in T11.
 
 - [ ] Remove `extends SubsystemBase` and all SolversLib imports. Use `DcMotorEx` instead of `MotorEx` (see [Hardware classes](turret_shoot_command.md#hardware-classes))
 - [ ] Constructor: plain power mode, **float** at zero power, battery voltage sensor
-- [ ] `setRPM` (field on the left of the `=`), `idle()`, `getRPM()`, `isFlywheelReady()`
+- [ ] `setRPM` (field on the left of the `=`), `idle()`, `stop()`, `getCurrentRPMs()`, `isFlywheelReady()`. `setRPM` and `stop` only set `targetRPM`; `periodic()` does the motor control (no `setVelocity`)
 - [ ] `spinUpCommand()` and `idleCommand()`
 - [ ] `periodic()` with feedforward plus correction, battery adjustment, and power that's never negative
 
@@ -345,9 +346,10 @@ This is the biggest task. Take it one step at a time.
 
 **Assigned to:** Mollie (@molliemur)
 **Files:** new `Opmode/TurretCalibrationOpMode.java`
-**Read:** [Task 7](turret_shoot_command.md#task-7), [limelight_setup.md → Crosshair](limelight_setup.md#crosshair)
+**Read:** [Task 7](turret_shoot_command.md#task-7), [limelight_setup.md → Crosshair](limelight_setup.md#crosshair), [Tuning guide, steps 3–5](tuning_guide.md#3-turret-calibration-turret-calibration)
 
-- [ ] Build the OpMode as described in Task 7
+- [X] Write the OpMode as described in Task 7 (generated with AI). Raw encoder ticks work now; angles, button moves and `tx` need T08 and T10 first.
+- [ ] Read through the code and make sure you understand it
 - [ ] Check `TURRET_TICKS_PER_DEG` with the 90° button, and fix it if needed
 - [ ] Check that the turret stops at -135° and 225°
 - [ ] Set the left/right preset signs
@@ -367,10 +369,10 @@ This is the biggest task. Take it one step at a time.
 The code and a starting file with made-up rows. Filling in the real numbers is T17.
 
 - [ ] Create `shot_table.json` in `TeamCode/src/main/assets`, using the example rows from Task 8
-- [ ] `ShotParams` helper class
+- [ ] `ShotParams` helper class, made `public static` so other classes can read `rpm` and `hood`
 - [ ] Constructor that reads the JSON text into the `TreeMap`, with the safe fallback if it's broken
-- [ ] `fromAsset()`, `loadedOk()` and `getMinRpm()`
-- [ ] `lookup()` with clamping and blending
+- [ ] `fromAsset()`, `isLoadedOk()` and `getMinRpms()`
+- [ ] `fetchShotParams()` with clamping and blending (not just `table.get`, which only finds exact rows)
 
 **Done when:**
 - [ ] The Task 8 checks pass: an exact row, a halfway value and both ends give the right answers, and a broken file shows the warning without crashing
@@ -391,20 +393,21 @@ The code and a starting file with made-up rows. Filling in the real numbers is T
 
 ---
 
-## T14 – ShootingCommands
+## T14 – ShootingCommandsFactory
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** `commands/ShootingCommands.java`
+**Files:** `commands/ShootingCommandsFactory.java`
 **Read:** [Task 9](turret_shoot_command.md#task-9), [Command trees](turret_shoot_command.md#command-trees), [Appendix A.7](turret_shoot_command.md#a7)
 
 This can be **written** as soon as T03 is done, because the skeletons compile. It can only be **tested** once the subsystems work.
 
-- [ ] `readyToFire`
-- [ ] `aimShot`
-- [ ] `feedBalls`
-- [ ] `shoot`
-- [ ] `home`
-- [ ] `autoShoot`
+- [ ] Make `Robot`'s parts reachable from the factory (public fields or getters)
+- [ ] `readyToFire()`
+- [ ] `aimShotCommand()`
+- [ ] `createFeedBallsCommand()`
+- [ ] `shootCommand()`
+- [ ] `homeCommand()`
+- [ ] `autoShootCommand(double seconds)`
 
 **Done when:**
 - [ ] The Task 9 checks pass
@@ -435,18 +438,19 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 ## T16 – Shot tuner (generated with AI)
 
 **Assigned to:** Mollie (@molliemur)
-**Files:** new `pedroPathing/Procedures/ShotTableTuner.java`, `pedroPathing/Tuning.java`
-**Read:** [The shot tuner](turret_shoot_command.md#shot-tuner), [Appendix C](turret_shoot_command.md#appendix-c)
+**Files:** `pedroPathing/Procedures/ShotTableTuner.java`, `pedroPathing/Tuning.java`, `GATE_SINGLE_SHOT_MS` in `Constants.java`
+**Read:** [Tuning guide, step 7](tuning_guide.md#7-the-shot-table-shot-table-tuner), [The shot tuner](turret_shoot_command.md#shot-tuner), [Appendix C](turret_shoot_command.md#appendix-c)
 **Needs first:** Gate, Hood, Shooter, Turret tracking and ShotTable all working on the robot (T06–T12)
 
-The shot tuner runs in Pedro's AutoTune web page. It isn't written by hand: an AI coding assistant writes it from the prompt in Appendix C.
+The shot tuner runs in Pedro's AutoTune web page. It has already been generated with AI from the prompt in Appendix C. What's left is checking it and trying it on the robot.
 
-- [ ] Give the AI assistant the prompt from Appendix C
+- [X] Generate the tuner from the Appendix C prompt (`ShotTableTuner.java`, registered in `Tuning.java`)
 - [ ] Read everything it wrote, and make sure you understand what each part does. Ask about anything that's unclear.
-- [ ] Check its list of changes to existing classes. It should only have added small things, like getters.
+- [ ] Check its changes to existing files. It only added the `@Tuner` method in `Tuning.java` and `GATE_SINGLE_SHOT_MS` in `Constants.java`.
 - [ ] Build and deploy
-- [ ] Open the AutoTune page (`http://192.168.43.1:10158` while connected to the robot's Wi-Fi), and check the tuner is listed
+- [ ] Open the AutoTune page (`http://192.168.43.1:10158` while connected to the robot's Wi-Fi), and check "Shot Table Tuner" is listed
 - [ ] Try it at **one** spot: the turret locks on, firing sends one ball, and the page records the row
+- [ ] Tune `GATE_SINGLE_SHOT_MS` so exactly one ball goes through
 - [ ] Check the JSON it shows matches the `shot_table.json` format
 - [ ] Open a pull request
 
@@ -458,11 +462,11 @@ The shot tuner runs in Pedro's AutoTune web page. It isn't written by hand: an A
 ## T17 – Tuning and filling the shot table
 
 **Assigned to:** Mollie (@molliemur)
-**Read:** [Tuning order](turret_shoot_command.md#tuning), [Task 1](turret_shoot_command.md#task-1) (how to find each number), [The shot tuner](turret_shoot_command.md#shot-tuner)
+**Read:** [Tuning guide](tuning_guide.md) (all steps), [Tuning order](turret_shoot_command.md#tuning), [Task 1](turret_shoot_command.md#task-1) (how to find each number), [The shot tuner](turret_shoot_command.md#shot-tuner)
 
 Follow the tuning order:
 
-- [ ] Flywheel `KS`, then `KV`, then `KP`
+- [ ] Flywheel `KS` and `KV` with the **Flywheel Tuning** OpMode (`FlywheelTuningOpMode`, already written), then `KP` once the Shooter works
 - [ ] Turret `KP` and `KD`
 - [ ] Shot table: use the shot tuner (T16) at 5–7 spots on the field, from closest to farthest
 - [ ] Paste the tuner's JSON into `shot_table.json`, commit and deploy
