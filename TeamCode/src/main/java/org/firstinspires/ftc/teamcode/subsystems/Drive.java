@@ -58,14 +58,13 @@ public class Drive  {
     }
     /** Adds the drive's values to telemetry. Called every loop by periodic(). */
     public void addTelemetry(Telemetry telemetry) {
-        telemetry.addData("Heading", this.follower.pose().heading());
-        telemetry.addData("Drive - Forward", this.getForward());
-        telemetry.addData("Drive - Strafe", this.getStrafe());
-        telemetry.addData("Drive - Turn", this.getTurn());
-        telemetry.addData("Right Front Motor",  this.frontRightMotor.getPower() + " : " + this.frontRightMotor.getDirection().toString());
-        telemetry.addData("Left Front Motor",  this.frontLeftMotor.getPower() + " : " + this.frontLeftMotor.getDirection().toString());
-        telemetry.addData("Right Back Motor",  this.backRightMotor.getPower() + " : " + this.backRightMotor.getDirection().toString());
-        telemetry.addData("Left Back Motor",  this.backLeftMotor.getPower() + " : " + this.backLeftMotor.getDirection().toString());
+        // Line 1: what the drive was asked to do (forward, strafe, turn), plus the heading.
+        telemetry.addData("Drive in", "F %.2f  S %.2f  T %.2f  H %.2f",
+                this.getForward(), this.getStrafe(), this.getTurn(), this.follower.pose().heading());
+        // Line 2: the power each motor got (front left, front right, back left, back right).
+        telemetry.addData("Drive pwr", "FL %.2f  FR %.2f  BL %.2f  BR %.2f",
+                this.frontLeftMotor.getPower(), this.frontRightMotor.getPower(),
+                this.backLeftMotor.getPower(), this.backRightMotor.getPower());
     }
 
     public void stop() {

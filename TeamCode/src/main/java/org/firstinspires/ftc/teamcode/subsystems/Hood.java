@@ -37,8 +37,8 @@ public class Hood {
 
     /** Adds the hood's values to telemetry. Called every loop by periodic(). */
     public void addTelemetry(Telemetry telemetry) {
-        telemetry.addData("Hood Target Position", this.targetPosition);
-        telemetry.addData("Hood Actual Position", this.hoodServo.getPosition());
+        // getPosition() is the last position SENT to the servo, not where the hood really is.
+        telemetry.addData("Hood", "target %.2f  sent %.2f", this.targetPosition, this.hoodServo.getPosition());
     }
 
     public Command periodic(){

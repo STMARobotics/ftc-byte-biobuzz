@@ -44,8 +44,7 @@ public class Shooter {
     }
     /** Adds the flywheel's values to telemetry. Called every loop by periodic(). */
     public void addTelemetry(Telemetry telemetry){
-        telemetry.addData("SHOOTER Current RPMs", getCurrentRPMs());
-        telemetry.addData("SHOOTER Target RPMs", this.targetRPM);
+        telemetry.addData("Shooter RPM", "%.0f / %.0f (now / target)", getCurrentRPMs(), this.targetRPM);
     }
 
     public void idle(){
