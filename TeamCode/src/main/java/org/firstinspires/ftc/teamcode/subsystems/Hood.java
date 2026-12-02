@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 
 public class Hood {
@@ -34,12 +35,15 @@ public class Hood {
         return instant(this::hoodToHome);
     }
 
+    /** Adds the hood's values to telemetry. Called every loop by periodic(). */
+    public void addTelemetry(Telemetry telemetry) {
+        telemetry.addData("Hood Target Position", this.targetPosition);
+        telemetry.addData("Hood Actual Position", this.hoodServo.getPosition());
+    }
+
     public Command periodic(){
         Robot robot = Robot.getInstance();
         return Command.build()
-                .setExecute(()-> {
-                   robot.telemetry.addData("Hood Target Position", this.targetPosition);
-                   robot.telemetry.addData("Hood Actual Position", this.hoodServo.getPosition());
-                });
+                .setExecute(() -> addTelemetry(robot.telemetry));
     }
 }

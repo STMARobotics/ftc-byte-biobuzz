@@ -42,9 +42,10 @@ public class Shooter {
     public double getCurrentRPMs(){
         return flywheelMotor.getVelocity()/FLYWHEEL_TICKS_PER_REV*60;
     }
-    public void telemetry(Telemetry telemetry){
-        telemetry.addData("Flywheel RPM", getCurrentRPMs());
-        telemetry.addData("Target RPM", targetRPM);
+    /** Adds the flywheel's values to telemetry. Called every loop by periodic(). */
+    public void addTelemetry(Telemetry telemetry){
+        telemetry.addData("SHOOTER Current RPMs", getCurrentRPMs());
+        telemetry.addData("SHOOTER Target RPMs", this.targetRPM);
     }
 
     public void idle(){
@@ -72,11 +73,12 @@ public class Shooter {
                         } else if (power > 1){
                             power = 1;
                         }
-                        this.flywheelMotor.setPower(power);
                     }
+                    // Always send the power, even when it's 0. Otherwise, after stop() or idle()
+                    // the motor would keep running at its last power.
+                    this.flywheelMotor.setPower(power);
 
-                    robot.telemetry.addData("SHOOTER Current RPMs", getCurrentRPMs());
-                    robot.telemetry.addData("SHOOTER Target RPMs", this.targetRPM);
+                    addTelemetry(robot.telemetry);
                 });
     }
 }

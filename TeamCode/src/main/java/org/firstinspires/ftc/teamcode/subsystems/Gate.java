@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.globals.Robot;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 
 public class Gate {
@@ -40,11 +41,14 @@ public class Gate {
         return instant(this::close);
     }
 
+    /** Adds the gate's values to telemetry. Called every loop by periodic(). */
+    public void addTelemetry(Telemetry telemetry) {
+        telemetry.addData("Gate Open", this.isOpen());
+    }
+
     public Command periodic() {
         Robot robot = Robot.getInstance();
         return Command.build()
-                .setExecute(() -> {
-                   robot.telemetry.addData("Gate Open", this.isOpen());
-                });
+                .setExecute(() -> addTelemetry(robot.telemetry));
     }
 }

@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.util.SerialNumber;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 
 import org.firstinspires.ftc.teamcode.globals.Robot;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Limelight  {
     private final Limelight3A limelight;
@@ -75,13 +76,16 @@ public class Limelight  {
     // TODO: 11/30/26 implement me
     public void pickTag(int tags){}
 
+    /** Adds the Limelight's values to telemetry. Called every loop by periodic(). */
+    // TODO: 11/30/26 add hasTarget, tagId, tx, ty and filteredTy once they're implemented
+    public void addTelemetry(Telemetry telemetry) {
+        telemetry.addLine("LIMELIGHT Needs to be IMPLEMENTED");
+    }
+
     // TODO: 11/30/26 implement me
     public Command periodic(){
         Robot robot = Robot.getInstance();
         return Command.build()
-                .setExecute(() ->
-                {
-                    robot.telemetry.addLine("LIMELIGHT Needs to be IMPLEMENTED");
-                });
+                .setExecute(() -> addTelemetry(robot.telemetry));
     }
 }

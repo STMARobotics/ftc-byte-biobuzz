@@ -120,12 +120,15 @@ public class Turret {
         return Command.NOOP;
     }
 
+    /** Adds the turret's values to telemetry. Called every loop by periodic(). */
+    public void addTelemetry(Telemetry telemetry) {
+        telemetry.addLine("IMPLEMENT TURRET");
+        telemetry.addData("Turret Applied Power", lastAppliedPower);
+    }
+
     public Command periodic (){
         Robot robot = Robot.getInstance();
         return Command.build()
-                .setExecute(() -> {
-                    robot.telemetry.addLine("IMPLEMENT TURRET");
-                    robot.telemetry.addData("Turret Applied Power", lastAppliedPower);
-                });
+                .setExecute(() -> addTelemetry(robot.telemetry));
     }
 }

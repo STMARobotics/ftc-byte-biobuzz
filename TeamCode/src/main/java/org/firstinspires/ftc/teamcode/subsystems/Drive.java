@@ -56,8 +56,16 @@ public class Drive  {
         follower.manual(forward, strafe, turn);
         follower.update();
     }
-    public void telemetry(Telemetry telemetry) {
-        // Log the position to the telemetry
+    /** Adds the drive's values to telemetry. Called every loop by periodic(). */
+    public void addTelemetry(Telemetry telemetry) {
+        telemetry.addData("Heading", this.follower.pose().heading());
+        telemetry.addData("Drive - Forward", this.getForward());
+        telemetry.addData("Drive - Strafe", this.getStrafe());
+        telemetry.addData("Drive - Turn", this.getTurn());
+        telemetry.addData("Right Front Motor",  this.frontRightMotor.getPower() + " : " + this.frontRightMotor.getDirection().toString());
+        telemetry.addData("Left Front Motor",  this.frontLeftMotor.getPower() + " : " + this.frontLeftMotor.getDirection().toString());
+        telemetry.addData("Right Back Motor",  this.backRightMotor.getPower() + " : " + this.backRightMotor.getDirection().toString());
+        telemetry.addData("Left Back Motor",  this.backLeftMotor.getPower() + " : " + this.backLeftMotor.getDirection().toString());
     }
 
     public void stop() {
@@ -97,17 +105,7 @@ public class Drive  {
 
     public Command periodic(){
         return Command.build()
-                .setExecute(() ->
-                {
-                    robot.telemetry.addData("Heading", this.follower.pose().heading());
-                    robot.telemetry.addData("Drive - Forward", this.getForward());
-                    robot.telemetry.addData("Drive - Strafe", this.getStrafe());
-                    robot.telemetry.addData("Drive - Turn", this.getTurn());
-                    robot.telemetry.addData("Right Front Motor",  this.frontRightMotor.getPower() + " : " + this.frontRightMotor.getDirection().toString());
-                    robot.telemetry.addData("Left Front Motor",  this.frontLeftMotor.getPower() + " : " + this.frontLeftMotor.getDirection().toString());
-                    robot.telemetry.addData("Right Back Motor",  this.backRightMotor.getPower() + " : " + this.backRightMotor.getDirection().toString());
-                    robot.telemetry.addData("Left Back Motor",  this.backLeftMotor.getPower() + " : " + this.backLeftMotor.getDirection().toString());
-                });
+                .setExecute(() -> addTelemetry(robot.telemetry));
 
     }
 
