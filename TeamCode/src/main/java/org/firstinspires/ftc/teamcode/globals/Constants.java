@@ -123,8 +123,8 @@ public class Constants {
 
 
     // Intake
-    public static final int INTAKE_SPEED = 1000;
+    public static final double INTAKE_SPEED = 0.8;
 
-    public static final int INTAKE_STOP = 0;
+    public static final double INTAKE_STOP = 0;
 
 }

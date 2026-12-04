@@ -3,7 +3,8 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import static com.pedropathing.ivy.commands.Commands.instant;
 
 import com.pedropathing.ivy.Command;
-import com.seattlesolvers.solverslib.hardware.motors.Motor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -12,27 +13,30 @@ import org.firstinspires.ftc.teamcode.globals.Robot;
 
 // Give the intake the motor that powers it 
 public class Intake  {
-    private final Motor intake;
+    private final DcMotorEx intake;
     private String intakeState = "stopped";
 
     public Intake (HardwareMap hardwareMap) {
-        intake = new Motor(hardwareMap, Constants.INTAKE_MOTOR);
-        intake.setInverted(true);
+        intake= hardwareMap.get(DcMotorEx.class, Constants.INTAKE_MOTOR);
+        intake.setDirection(DcMotorEx.Direction.REVERSE);
 
     }
     // This runs the intake.
     public void runIntake() {
-        intake.set(Constants.INTAKE_SPEED);
+        intake.setPower(Constants.INTAKE_SPEED);
+        this.intakeState = "running";
 
     }
     // Reverse the intake so it spits out pollen.
     public void vomit() {
-        intake.set(-Constants.INTAKE_SPEED);
+        intake.setPower(-Constants.INTAKE_SPEED);
+        this.intakeState = "running backwards";
+
 
     }
     // Fully stops the intake
     public void stopIntake() {
-        intake.set(Constants.INTAKE_STOP);
+        intake.setPower(Constants.INTAKE_STOP);
         this.intakeState = "stopped";
 
     }

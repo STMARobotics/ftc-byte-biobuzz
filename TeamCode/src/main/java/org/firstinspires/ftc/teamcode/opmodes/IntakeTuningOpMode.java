@@ -39,23 +39,21 @@ public class IntakeTuningOpMode extends LinearOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
-        DcMotorEx flywheel = hardwareMap.get(DcMotorEx.class, Constants.INTAKE_MOTOR);
+        DcMotorEx intake = hardwareMap.get(DcMotorEx.class, Constants.INTAKE_MOTOR);
         // We set the power ourselves. The encoder still counts in this mode.
-        flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         // Coast at zero power, so stopping doesn't slam the wheel.
-        flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        flywheel.setPower(0);
+        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        intake.setPower(0);
 
         VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
 
         double power = 0;
         boolean running = false;
-        double smoothedRpm = 0;
-
         boolean lastA = false, lastB = false, lastUp = false, lastDown = false;
         boolean lastLeftBumper = false, lastRightBumper = false;
 
-        telemetry.addLine("Flywheel Tuning ready. Press A to start the wheel.");
+        telemetry.addLine("Intake Tuning ready. Press A to start the wheel.");
         telemetry.update();
         waitForStart();
 
@@ -78,32 +76,15 @@ public class IntakeTuningOpMode extends LinearOpMode {
                 lastLeftBumper = gamepad1.left_bumper;
                 lastRightBumper = gamepad1.right_bumper;
 
-                flywheel.setPower(running ? power : 0);
+                intake.setPower(running ? power : 0);
 
                 // Speed: encoder ticks per second -> RPM.
-                double rpm = flywheel.getVelocity() * 60.0 / Constants.FLYWHEEL_TICKS_PER_REV;
-                smoothedRpm += RPM_SMOOTHING * (rpm - smoothedRpm);
                 double volts = battery.getVoltage();
 
                 telemetry.addData("Running", running ? "YES" : "no (press A)");
                 telemetry.addData("Power", "%.2f", power);
-                telemetry.addData("RPM (smoothed)", "%.0f", smoothedRpm);
-                telemetry.addData("RPM (raw)", "%.0f", rpm);
                 telemetry.addData("Battery", "%.2f V", volts);
                 telemetry.addLine();
-
-                if (running && smoothedRpm > 100) {
-                    // KV = (power - KS) / RPM. Power is first scaled to the nominal battery
-                    // voltage, so the answer doesn't depend on how charged the battery is.
-                    double nominalPower = power * volts / Constants.FLYWHEEL_NOMINAL_VOLTAGE;
-                    double kvEstimate = (nominalPower - Constants.FLYWHEEL_KS) / smoothedRpm;
-                    telemetry.addData("KV estimate", "%.7f", kvEstimate);
-                    telemetry.addLine("(uses FLYWHEEL_KS from Constants; set KS first)");
-                } else {
-                    telemetry.addLine("KV estimate appears once the wheel is spinning.");
-                }
-                telemetry.addData("Current KS / KV", "%.3f / %.7f",
-                        Constants.FLYWHEEL_KS, Constants.FLYWHEEL_KV);
                 telemetry.addLine();
                 telemetry.addLine("A: start/stop   B: power 0");
                 telemetry.addLine("Dpad U/D: +/-0.01   Bumpers: +/-0.05");
@@ -111,7 +92,7 @@ public class IntakeTuningOpMode extends LinearOpMode {
             }
         } finally {
             // Always let the wheel coast down when the OpMode ends.
-            flywheel.setPower(0);
+            intake.setPower(0);
         }
     }
 }
