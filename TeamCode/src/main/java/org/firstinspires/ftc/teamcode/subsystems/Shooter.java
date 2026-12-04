@@ -11,6 +11,7 @@ import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_TICKS_PE
 import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
@@ -26,6 +27,7 @@ public class Shooter {
 
     public Shooter(HardwareMap hardwareMap){
         this.flywheelMotor = hardwareMap.get(DcMotorEx.class, FLYWHEEL_MOTOR);
+        this.flywheelMotor.getDirection().inverted();
         this.flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         this.flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         this.battery = hardwareMap.voltageSensor.iterator().next();
@@ -75,7 +77,7 @@ public class Shooter {
                     }
                     // Always send the power, even when it's 0. Otherwise, after stop() or idle()
                     // the motor would keep running at its last power.
-                    this.flywheelMotor.setPower(power);
+                    this.flywheelMotor.setPower(-power);
 
                     addTelemetry(robot.telemetry);
                 });

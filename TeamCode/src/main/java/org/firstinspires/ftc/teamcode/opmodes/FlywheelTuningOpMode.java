@@ -69,7 +69,7 @@ public class FlywheelTuningOpMode extends LinearOpMode {
                 if (gamepad1.right_bumper && !lastRightBumper) power += BIG_STEP;
                 if (gamepad1.left_bumper && !lastLeftBumper) power -= BIG_STEP;
                 // Never negative: the flywheel should never be driven backwards.
-                power = Range.clip(power, 0.0, 1.0);
+                power = Range.clip(power, -1.0, 1.0);
 
                 lastA = gamepad1.a;
                 lastB = gamepad1.b;
