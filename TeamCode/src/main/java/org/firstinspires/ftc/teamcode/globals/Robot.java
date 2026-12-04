@@ -56,9 +56,9 @@ public class Robot {
 //        this.otos = (SparkFunOTOS) hwMap.get("Spark");
         Follower follower = org.firstinspires.ftc.teamcode.pedroPathing.Constants.create(hwMap);
         this.drive = new Drive(hwMap, follower);
-/*
+
         this.intake = new Intake(hwMap);
-*/
+
         this.limelight = new Limelight(hwMap);
         this.gate = new Gate(hwMap);
         this.shooter = new Shooter(hwMap);
@@ -69,7 +69,7 @@ public class Robot {
             bindCommands();
         }
 
-        Scheduler.schedule(drive.periodic(), limelight.periodic(), gate.periodic(), shooter.periodic(), turret.periodic(), hood.periodic());
+        Scheduler.schedule(drive.periodic(), limelight.periodic(), gate.periodic(), shooter.periodic(), turret.periodic(), hood.periodic(), intake.periodic());
     }
 
 

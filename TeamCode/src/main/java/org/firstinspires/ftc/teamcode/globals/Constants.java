@@ -120,4 +120,10 @@ public class Constants {
     // TUNE
     public static final long GATE_SINGLE_SHOT_MS = 300;
 
+
+    // Intake
+    public static final int INTAKE_SPEED = 1000;
+
+    public static final int INTAKE_STOP = 0;
+
 }
