@@ -16,7 +16,7 @@ public class Intake  {
     private String intakeState = "stopped";
 
     public Intake (HardwareMap hardwareMap) {
-        intake = new Motor(hardwareMap, "INTAKE_MOTOR");
+        intake = new Motor(hardwareMap, Constants.INTAKE_MOTOR);
         intake.setInverted(true);
 
     }
@@ -25,7 +25,7 @@ public class Intake  {
         intake.set(Constants.INTAKE_SPEED);
 
     }
-    // Reverse the intake so it spits out polllen.
+    // Reverse the intake so it spits out pollen.
     public void vomit() {
         intake.set(-Constants.INTAKE_SPEED);
 
