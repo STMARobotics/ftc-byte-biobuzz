@@ -20,7 +20,7 @@ public class Constants {
     public static final String BACK_LEFT_MOTOR = "BackLeftMotor";
     public static final String BACK_RIGHT_MOTOR = "BackRightMotor";
     public static final String FLYWHEEL_MOTOR ="FlywheelMotor";
-    public static final String INTAKE_MOTOR ="INTAKE_MOTOR";
+    public static final String INTAKE_MOTOR ="IntakeMotor";
     public static final String GATE_SERVO = "Gate";
     public static final String KICKER_SERVO  = "Kicker";
     public static final String TURRET_MOTOR = "Turret";

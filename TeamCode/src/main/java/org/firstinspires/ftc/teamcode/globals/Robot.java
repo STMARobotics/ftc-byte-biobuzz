@@ -75,8 +75,8 @@ public class Robot {
 
     public void bindCommands() {
         schedule(Robot.getInstance().drive.driveRobotCentric());
-//        Bindings.getDriverRightBumper().toggleWhenPressed(this.intake.doRunIntake(), this.intake.doStop());
-//        Bindings.getDriverLeftBumper().toggleWhenPressed(intake.doVommit(), intake.doStop());
+        Bindings.getDriverRightBumper().toggleWhenPressed(intake.doRunIntake(), intake.doStop());
+        Bindings.getDriverLeftBumper().toggleWhenPressed(intake.doVomit(), intake.doStop());
     }
 
 

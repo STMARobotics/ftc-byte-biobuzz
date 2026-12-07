@@ -18,8 +18,6 @@ public class Intake  {
 
     public Intake (HardwareMap hardwareMap) {
         intake= hardwareMap.get(DcMotorEx.class, Constants.INTAKE_MOTOR);
-        intake.setDirection(DcMotorEx.Direction.REVERSE);
-
     }
     // This runs the intake.
     public void runIntake() {

@@ -35,7 +35,6 @@ public class IntakeTuningOpMode extends LinearOpMode {
     private static final double SMALL_STEP = 0.01;
     private static final double BIG_STEP = 0.05;
     /** How much to smooth the RPM reading (0 to 1). Smaller is smoother. */
-    private static final double RPM_SMOOTHING = 0.1;
 
     @Override
     public void runOpMode() throws InterruptedException {
