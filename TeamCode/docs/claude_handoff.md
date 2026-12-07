@@ -1,46 +1,39 @@
 # Claude handoff: status as of 2026-12-06
 
 This picks up from a long Claude chat that designed the shooter, wrote the docs in this folder, and wrote
-the tuning OpModes. Everything from that chat is committed on `jmuraski/shooting` (latest: `834eb60`).
+the tuning OpModes. Claude Code now does the coding, one step at a time, on branch `jmuraski/claude-code-phase1`.
 Standing rules and conventions are in [/CLAUDE.md](../../CLAUDE.md).
 
-## 1. Open bugs (found, not yet fixed)
+## 1. Bugs
 
-### 1a. Shooter motor direction (blocks shooting)
-`subsystems/Shooter.java`
-- Line 30: `this.flywheelMotor.getDirection().inverted();` does nothing. It reads the direction and throws the result away.
-- Line 80: `this.flywheelMotor.setPower(-power);` was added as a workaround. The wheel spins the right way,
-  but the encoder now reads **negative** RPM, so `getCurrentRPMs()` never reaches the target and
-  `isFlywheelReady()` is never true. The gate will never open in the shoot command.
-- **Fix:** `flywheelMotor.setDirection(DcMotorSimple.Direction.REVERSE);` in the constructor, and
-  `setPower(power)` (positive) in `periodic()`. Confirm on the robot that RPM reads positive.
+### 1a. Shooter motor direction: fixed in code, check on the robot
+`subsystems/Shooter.java` now uses `setDirection(REVERSE)` in the constructor and sends positive power in
+`periodic()`. Before, the encoder read negative RPM, so `isFlywheelReady()` was never true and the gate
+would never open.
+- **Robot check:** the wheel spins the right way, and the RPM on telemetry is positive and near the target.
 
-### 1b. Tuning OpModes don't match the subsystems' direction
-- `opmodes/FlywheelTuningOpMode.java`: no `setDirection`. Add the same REVERSE as the Shooter fix, then put
-  the power clip back to `0..1` (it was changed to `-1..1` as a workaround).
-- `opmodes/IntakeTuningOpMode.java`: no `setDirection`, but `Intake.java` line 21 uses REVERSE, so the
-  tuner spins the opposite way from the real intake. Add `setDirection(REVERSE)`.
-- IntakeTuningOpMode tidy-up: header comment still describes the flywheel; comment says "coast" next to
-  `BRAKE`; "never negative" comment next to a `-1..1` clip; unused `RPM_SMOOTHING`; OpMode name is
-  lowercase ("intake Tuning").
+### 1b. Tuning OpModes: fixed in code, check on the robot
+- `opmodes/FlywheelTuningOpMode.java` uses the same REVERSE as the Shooter, and power is limited to `0..1` again.
+  **Robot check:** positive power spins the wheel the right way and the RPM reads positive. Then measure KS and KV.
+- `opmodes/IntakeTuningOpMode.java`: comments and the name "Intake Tuning" are fixed. Its direction
+  already matches `Intake.java`, which no longer reverses the motor (on purpose).
+- `opmodes/ThatOneOpMode.java` (a quick test of the flywheel and intake together): the file name now matches the class,
+  which had broken the build. The motors run only while the right trigger is held.
 
 ### 1c. Shooter and intake slower than expected at 100% power
-The code sends exactly the power shown and nothing else writes those motors, so after 1a/1b check the hardware:
+The code sends exactly the power shown and nothing else writes those motors, so check the hardware:
 battery voltage under load, motor gear ratio (also changes `FLYWHEEL_TICKS_PER_REV = 28`), friction,
 a second motor on the same shaft that isn't powered (acts as a brake), and wiring.
 
-## 2. Robot not driving (waiting on test results)
-After a push the robot showed telemetry but didn't drive. Last known working: merge of PR #6 (`d754e74`).
-Drive, Bindings, Button and the build files look unchanged since then. `opmodes/IvyDebugManualOpMode.java`
-was made to show loop count, raw gamepad values, `Bindings` values, drive inputs and motor powers.
-Next steps: run it and see where the numbers stop changing; check gamepad assignment (Start+A);
-if needed, disable the new subsystems one at a time.
+## 2. Robot not driving: resolved
+Driving works again (confirmed 2026-12-06). `opmodes/IvyDebugManualOpMode.java` is still available if it happens again.
 
 ## 3. Intake cleanup (suggested, not done)
+- The bumper bindings in `globals/Robot.java` are turned on again (the `doVommit` typo is fixed). They use
+  `toggleWhenPressed`, which can get out of sync (see `potential_issues.md`).
 - Rename `doRunIntake/doVomit/doStop` to `...Command` names.
-- `globals/Robot.java` lines 78–79 (commented out) use `doVommit` (typo) and `toggleWhenPressed`, which can
-  get out of sync (see `potential_issues.md`). Suggested design: an intake mode enum, with an instant
-  command per button that switches the mode, and `periodic()` sets the power from the mode.
+- Suggested design: an intake mode enum, with an instant command per button that switches the mode, and
+  `periodic()` sets the power from the mode.
 
 ## 4. Placeholder constants (`globals/Constants.java`)
 - `FLYWHEEL_KV = .8` should be about `0.0002` (power per RPM). Measure with Flywheel Tuning.
@@ -55,7 +48,8 @@ if needed, disable the new subsystems one at a time.
   open/close commands could then require the gate.
 
 ## 6. Next features
-- Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is fixed).
+- T08 Limelight, then T10 Turret (both still stubs).
+- Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 
 ## 7. Open decisions (see `shooter_task_list.md`)
 - Goal AprilTag IDs and tag size.

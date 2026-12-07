@@ -312,6 +312,7 @@ The crosshair step needs the turret working, so it's done in T11.
 - [X] `setRPM` (field on the left of the `=`), `idle()`, `stop()`, `getCurrentRPMs()`, `isFlywheelReady()`. `setRPM` and `stop` only set `targetRPM`; `periodic()` does the motor control (no `setVelocity`)
 - [X] `spinUpCommand()` and `idleCommand()`
 - [X] `periodic()` with feedforward plus correction, battery adjustment, and power that's never negative
+- [X] Fixed 2026-12-06: the motor is now reversed in the constructor, and `periodic()` sends positive power. Before this, the RPM read negative, so the shooter was never "ready". Check on the robot that the wheel spins the right way and the RPM is positive.
 
 **Done when:**
 - [ ] The Task 5 check passes: it holds about 3000 RPM, and coasts down on idle
