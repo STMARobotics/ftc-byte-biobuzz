@@ -756,12 +756,12 @@ Add these named numbers. Most need to be measured or tuned on the real robot. Pu
 
 | Constant | What it means | Starting value / how to find it |
 |---|---|---|
-| `TURRET_TICKS_PER_DEG` | Encoder ticks for one degree of turret rotation | (motor ticks per rev × how many motor turns per turret turn) ÷ 360. Check it with the calibration OpMode (Task 7). |
+| `TURRET_TICKS_PER_DEG` | Encoder ticks for one degree of turret rotation. A `double`, not an `int`. | (motor ticks per rev × how many motor turns per turret turn) ÷ 360. Check it with the calibration OpMode (Task 7). |
 | `TURRET_MIN_DEG` | Lowest safe angle | -135 |
 | `TURRET_MAX_DEG` | Highest safe angle | 225. The turret can't pass the angle between -135 and 225 (behind, on a diagonal). It was put there on purpose: it's a direction we rarely shoot from, while straight back (180) and the sides (±90) get room to adjust either way. Every direction can still be reached. The only cost is that a target just past the gap means a long swing the other way round. |
 | `TURRET_HOME` | Home angle | 0. Mark the home position on the robot. |
 | `TURRET_MAX_POWER` | Most power the turret may use | Already exists (0.6). Start at 0.3 while testing. |
-| `TURRET_KP`, `TURRET_KL`, `TURRET_KD` | Turret PID gains (`KL` is the integral gain) | Raise `KP` until the turret reaches a target quickly. Add a little `KD` if it overshoots. Leave `KL` at 0 unless the turret stops just short of its target. |
+| `TURRET_KP`, `TURRET_KI`, `TURRET_KD` | Turret PID gains (`KI` is the integral gain) | Start `KP` at 0.01 and raise it until the turret reaches a target quickly. Add a little `KD` if it overshoots. Leave `KI` at 0 unless the turret stops just short of its target. |
 | `TURRET_AIM_TOLERANCE_DEG` | How close counts as "aimed" | Start at 1.5. Make it bigger if the turret never says it's aimed, and smaller if shots miss to the side. |
 | `LOST_TIMEOUT_S` | How long after the last frame with the target the turret still counts as locked | 0.25. Raise it if the lock flickers. |
 | `TURRET_PRESET_FRONT_DEG` | Dpad up: face the front of the robot | 0 |
@@ -974,7 +974,7 @@ The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands chang
 
 **Fields:**
 - the turret motor, a `DcMotorEx` (replaces the SolversLib `MotorEx`)
-- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, `TURRET_KL` and `TURRET_KD` (replaces the SolversLib one)
+- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, `TURRET_KI` and `TURRET_KD` (replaces the SolversLib one)
 - `limelight`: passed into the constructor
 - `mode`: starts as `HOLD`
 - `targetDeg`: set in the constructor

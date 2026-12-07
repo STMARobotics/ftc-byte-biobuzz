@@ -81,16 +81,19 @@ public class Constants {
 // Turret
 // TODO: 11/30/26 This needs to be tuned motor ticks per rev times how many motor turns per turret turn then divide this by 360
 // TUNE
-    public static final int TURRET_TICKS_PER_DEG = 100;
+    // A double, not an int: ticks ÷ an int would drop the decimals and the angle would jump.
+    public static final double TURRET_TICKS_PER_DEG = 100;
     public static final double TURRET_MIN_DEG = -135;
     public static final double TURRET_MAX_DEG = 225;
     // TUNE
     public static final double TURRET_MAX_POWER = .3;
     // TUNE
-    public static final double TURRET_KP = 0.00;// made up num
+    // Starting value: 10° off gives 0.1 power. Tune it with Turret Calibration (T11).
+    public static final double TURRET_KP = 0.01;
     // TUNE
     public static final double TURRET_KD = 0.000;// made up num
-    public static final double TURRET_KL = 0.00;
+    // Integral gain. Usually stays 0.
+    public static final double TURRET_KI = 0.00;
     // TUNE
     public static final double TURRET_AIM_TOLERANCE_DEG = 1.5;
     // TUNE

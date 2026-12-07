@@ -1,9 +1,17 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import static org.firstinspires.ftc.teamcode.globals.Constants.*;
-
-import androidx.core.content.pm.ShortcutInfoCompatSaver;
-import androidx.core.math.MathUtils;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static org.firstinspires.ftc.teamcode.globals.Constants.LOST_TIMEOUT_S;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_AIM_TOLERANCE_DEG;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_HOME;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_KD;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_KI;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_KP;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_MAX_DEG;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_MAX_POWER;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_MIN_DEG;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_MOTOR;
+import static org.firstinspires.ftc.teamcode.globals.Constants.TURRET_TICKS_PER_DEG;
 
 import com.pedropathing.controllers.PIDController;
 import com.pedropathing.ivy.Command;
@@ -11,124 +19,189 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
 
+/**
+ * The turret has two modes, HOLD and TRACK, and a target angle. Commands change them,
+ * and periodic() drives the motor toward the target. See Task 6.
+ */
 public class Turret {
+    public enum TurretMode {HOLD, TRACK}
+
+    /**
+     * Static: kept between OpModes until the robot app restarts, so the zero from Auto
+     * carries into TeleOp. See Appendix A.5.
+     */
+    private static boolean encoderZeroed = false;
+
     private final DcMotorEx turretMotor;
     private final Limelight limelight;
+    private final PIDController pid = new PIDController(TURRET_KP, TURRET_KI, TURRET_KD);
 
-    private double lastAppliedPower = 0.0;//i have no idea what this does yet
+    private TurretMode mode = TurretMode.HOLD;
+    private double targetDeg;
+    /** Timestamp of the last camera frame used. NaN means none yet. */
+    private double lastFrameTime = Double.NaN;
+    /** Whether the target has been seen since tracking started. */
+    private boolean seenTarget = false;
+    /** Restarts every time the target is seen. */
+    private final ElapsedTime sinceSeen = new ElapsedTime();
 
-    private final PIDController pid = new PIDController(TURRET_KP,TURRET_KL,TURRET_KD);
-    TurretMode mode;
-    double targetDeg;
-    double lastFrameTime;
-    boolean seenTarget;
-    ElapsedTime sinceSeen;
-    boolean encoderZeroed;
-
-    public enum TurretMode {HOLD, TRACK}
     public Turret(HardwareMap hardwareMap, Limelight limelight){
-        this.turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR);
         this.limelight = limelight;
+        this.turretMotor = hardwareMap.get(DcMotorEx.class, TURRET_MOTOR);
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        boolean isAuto = Constants.OP_MODE_TYPE == Constants.OpModeType.AUTO;
+        if (isAuto || !encoderZeroed) {
+            // The ONLY place the turret encoder is reset. The turret must be at home right now.
+            turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            encoderZeroed = true;
+        }
+        // We do our own control, but the encoder still counts in this mode.
+        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        // Hold where we are; don't swing home when the OpMode starts.
+        targetDeg = getAngleDeg();
     }
-    // sets the turret power
-    public void setTurretPower(double power){
-        lastAppliedPower = MathUtils.clamp(power, -TURRET_MAX_POWER, TURRET_MAX_POWER);
-        turretMotor.setPower(lastAppliedPower);
+
+    public double getAngleDeg(){
+        return turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
     }
-    //stops the turret
-    public void stopTurret(){
-        lastAppliedPower = 0.0;
-        turretMotor.setPower(0);
+
+    /** Moves any angle into the safe range (-135 to 225), keeping the same direction. */
+    public double wrap(double deg){
+        while (deg < TURRET_MIN_DEG) deg += 360;
+        while (deg >= TURRET_MAX_DEG) deg -= 360;
+        return deg;
     }
-    //brings the turret backs to 0 or the front or really wherever we want "home to be"
-    //locks the turret onto the april tags
-    public  void autoLockTurret(){
-        double error = limelight.getTargetOffset();
-        if (Double.isNaN(error)){
-            stopTurret();
-        }else {
-            double output = pid.calculate(error, 0.0);
-            setTurretPower(output);
+
+    public void setTargetAngle(double deg){
+        mode = TurretMode.HOLD;
+        targetDeg = wrap(deg);
+    }
+
+    /** Stay where we are. */
+    public void hold(){
+        mode = TurretMode.HOLD;
+        targetDeg = getAngleDeg();
+    }
+
+    public void startTracking(){
+        mode = TurretMode.TRACK;
+        seenTarget = false;
+        // targetDeg is NOT changed: look where we're already pointing.
+    }
+
+    /** Called by the dpad. */
+    public void usePreset(double deg){
+        if (mode == TurretMode.TRACK) {
+            if (!isLocked()) {
+                targetDeg = wrap(deg);   // look there, still tracking
+            }
+            // Locked: already on the target, do nothing.
+        } else {
+            setTargetAngle(deg);         // turn there now, ready for the next shot
         }
     }
 
-    // TODO: 11/30/26 implement me
-    public void setTargetAngle(double degrees){}
-
-    // TODO: 11/30/26 implement me
-    public void hold(){}
-
-    // TODO: 11/30/26 implement me
-    public void startTracking(){}
-
-    // TODO: 11/30/26 implement me
-    public void usePreset(double deg){}
-
     public TurretMode getMode(){
-        return this.mode;
-    }
-
-    // TODO: 11/30/26 implement me
-    public double getAngleDeg(){
-        return 1.0;
+        return mode;
     }
 
     public double getTargetDeg(){
-        return this.targetDeg;
+        return targetDeg;
     }
 
-    // TODO: 11/30/26 implement me
+    public boolean atTarget(){
+        return Math.abs(getAngleDeg() - targetDeg) < TURRET_AIM_TOLERANCE_DEG;
+    }
+
     public boolean isLocked(){
-        return true;
+        return mode == TurretMode.TRACK
+                && seenTarget
+                && sinceSeen.seconds() < LOST_TIMEOUT_S;
     }
 
-    // TODO: 11/30/26 implement me
+    /** The turret's "ready to shoot" answer. */
     public boolean isAimed(){
-        return true;
+        return isLocked() && atTarget();
     }
 
-    // TODO: 11/30/26 implement me
-    public double wrap(double deg){
-        return 1.0;
+    /** In TRACK mode: use each new camera frame once to move the target. See Appendix A.6. */
+    private void updateTrackingTarget(){
+        boolean seesTarget = limelight.hasValidTarget();
+        double frameTime = limelight.getFrameTime();
+
+        if (seesTarget && frameTime != lastFrameTime) {
+            lastFrameTime = frameTime;
+            // The camera turns with the turret, so tx says how much further to go.
+            // If T08 showed tx is negative when the target is to the right, use minus here.
+            targetDeg = wrap(getAngleDeg() + limelight.getTx());
+            seenTarget = true;
+            sinceSeen.reset();
+        }
+        // Otherwise: same frame as last time, or no target. Stay at the last aim.
     }
 
-    // TODO: 11/30/26 implement me
-    public void updateTrackingTarget(){}
-
-    // TODO: 11/30/26 implement me
+    /** While held: track the target. When cancelled: hold where it is. */
     public Command trackCommand(){
-        return Command.NOOP;
+        return Command.build()
+                .setStart(this::startTracking)
+                // No setDone: it runs until something cancels it.
+                .setEnd(endCondition -> hold())   // REQUIRED: stop tracking when cancelled
+                .requiring(this);
     }
 
-    // TODO: 11/30/26 implement me
+    /** Turns to an angle, and finishes once it gets there. Keeps holding afterwards. */
     public Command turnToCommand(double deg){
-        return Command.NOOP;
+        return Command.build()
+                .setStart(() -> setTargetAngle(deg))
+                .setDone(this::atTarget)
+                .requiring(this);
     }
 
-    // TODO: 11/30/26 implement me
     public Command homeCommand(){
-        return Command.NOOP;
+        return turnToCommand(TURRET_HOME);
     }
 
-    // TODO: 11/30/26 implement me
+    /** No requirement on purpose: requiring the turret would interrupt trackCommand. */
     public Command presetCommand(double degrees) {
-        return Command.NOOP;
+        return instant(() -> usePreset(degrees));
     }
 
     /** Adds the turret's values to telemetry. Called every loop by periodic(). */
-    public void addTelemetry(Telemetry telemetry) {
-        telemetry.addLine("IMPLEMENT TURRET");
-        telemetry.addData("Turret Applied Power", lastAppliedPower);
+    public void addTelemetry(Telemetry telemetry, double angle, double power) {
+        telemetry.addData("Turret", "%s  %.1f° → %.1f°  pwr %.2f  %s",
+                mode, angle, targetDeg, power, isLocked() ? "LOCKED" : "");
     }
 
+    /** Runs every loop with no requirements. */
     public Command periodic (){
         Robot robot = Robot.getInstance();
         return Command.build()
-                .setExecute(() -> addTelemetry(robot.telemetry));
+                .setExecute(() -> {
+                    // 1. Only TRACK mode changes the target.
+                    if (mode == TurretMode.TRACK) {
+                        updateTrackingTarget();
+                    }
+
+                    // 2. Both modes: drive toward targetDeg, with the limits.
+                    double angle = getAngleDeg();
+                    // Pedro's PIDController takes the target and the ERROR.
+                    double power = pid.calculate(targetDeg, targetDeg - angle);
+                    power = Range.clip(power, -TURRET_MAX_POWER, TURRET_MAX_POWER);
+                    // Safety: never push past the limits.
+                    if (angle <= TURRET_MIN_DEG && power < 0) power = 0;
+                    if (angle >= TURRET_MAX_DEG && power > 0) power = 0;
+                    turretMotor.setPower(power);
+
+                    // 3. Telemetry.
+                    addTelemetry(robot.telemetry, angle, power);
+                });
     }
 }

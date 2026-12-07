@@ -62,11 +62,6 @@ public class Limelight {
         tagId = -1;
     }
 
-    // TODO T10: remove once Turret uses getTx(). This reads ty (up/down), not tx (left/right).
-    public double getTargetOffset(){
-        return hasTarget ? ty : Double.NaN;
-    }
-
     public boolean hasValidTarget(){
         return hasTarget;
     }

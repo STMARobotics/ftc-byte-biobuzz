@@ -83,6 +83,8 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 **How to fix:** Make two separate methods, one returning `tx` and one returning `ty`. Use `tx` for aiming. Use `ty` as the key into the shot lookup table. Record `ty` at each shooting spot, so there's no need to work out the real distance.
 
+**Fixed (2026-12-06):** `getTargetOffset` is gone. The turret aims with `getTx()`, and the shot table uses `getFilteredTy()`.
+
 ---
 
 <a name="issue-5"></a>
@@ -109,6 +111,8 @@ This is a list of problems found in the current robot code, sorted by how much t
 **Why it matters:** The turret will never move on its own, and that's easy to mistake for a wiring problem.
 
 **How to fix:** Start with a small `KP` and increase it until the turret moves to a target quickly without shaking. Add a little `KD` if it overshoots.
+
+**Started (2026-12-06):** `TURRET_KP` is now 0.01, so the turret moves. Tune it with Turret Calibration.
 
 ---
 

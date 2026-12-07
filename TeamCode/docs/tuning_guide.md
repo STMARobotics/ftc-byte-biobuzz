@@ -179,7 +179,7 @@ Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, t
 
 ## 4. Turret PID (Turret Calibration)
 
-**Finds:** `TURRET_KP` and `TURRET_KD` (and `TURRET_KL`, the integral gain, which usually stays 0).
+**Finds:** `TURRET_KP` and `TURRET_KD` (and `TURRET_KI`, the integral gain, which usually stays 0).
 **Ready when:** T10 is done and the limits are checked (step 3).
 
 1. Start with `TURRET_KP` small (try 0.01) and `TURRET_KD` at 0. Rebuild and deploy.
@@ -189,7 +189,7 @@ Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, t
    - **Overshoots and swings back, or shakes:** lower `KP`, or add a little `KD` (start around a tenth of `KP`).
 4. Aim for: gets to the target quickly, overshoots a little or not at all, and settles without shaking.
 5. Test a big move too: **X** (-90°) to **Y** (180°).
-6. If it always stops a degree or two short, a tiny `TURRET_KL` can close the gap. Usually it isn't needed.
+6. If it always stops a degree or two short, a tiny `TURRET_KI` can close the gap. Usually it isn't needed.
 7. Once it's good, raise `TURRET_MAX_POWER` a bit if you need faster turning, and check again.
 
 ---

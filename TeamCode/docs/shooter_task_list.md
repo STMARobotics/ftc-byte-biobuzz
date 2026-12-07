@@ -328,14 +328,15 @@ The crosshair step needs the turret working, so it's done in T11.
 
 This is the biggest task. Take it one step at a time.
 
-- [ ] Remove the hood and the Limelight creation from `Turret`, and all SolversLib imports. Use `DcMotorEx` and Pedro's `PIDController` instead (see [Hardware classes](turret_shoot_command.md#hardware-classes)). Pedro's `calculate` takes the **error**, not the current position.
-- [ ] Constructor takes the `Limelight`, and uses the static `encoderZeroed` rule
-- [ ] `getAngleDeg()` and `wrap()`
-- [ ] `setTargetAngle`, `hold`, `startTracking`, `usePreset`
-- [ ] `atTarget`, `isLocked`, `isAimed`, `getMode`, `getTargetDeg`
-- [ ] `periodic()`: tracking with each frame used once, then the PID with the **angle limits**
-- [ ] `trackCommand()` with its **required** `end` step, `turnToCommand()`, `homeCommand()`, `presetCommand()`
-- [ ] Set a starting `TURRET_KP` (it's 0 now, so the turret won't move)
+- [X] Remove the hood and the Limelight creation from `Turret`, and all SolversLib imports. Use `DcMotorEx` and Pedro's `PIDController` instead (see [Hardware classes](turret_shoot_command.md#hardware-classes)). Pedro's `calculate` takes the **error**, not the current position.
+- [X] Constructor takes the `Limelight`, and uses the static `encoderZeroed` rule
+- [X] `getAngleDeg()` and `wrap()`
+- [X] `setTargetAngle`, `hold`, `startTracking`, `usePreset`
+- [X] `atTarget`, `isLocked`, `isAimed`, `getMode`, `getTargetDeg`
+- [X] `periodic()`: tracking with each frame used once, then the PID with the **angle limits**
+- [X] `trackCommand()` with its **required** `end` step, `turnToCommand()`, `homeCommand()`, `presetCommand()`
+- [X] Set a starting `TURRET_KP` (0.01)
+- [X] Make `TURRET_TICKS_PER_DEG` a `double`, and rename `TURRET_KL` to `TURRET_KI` (it's the integral gain)
 
 **Safety:** keep `TURRET_MAX_POWER` low (about 0.3) until the limits have been tested in T11.
 
