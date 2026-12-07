@@ -174,6 +174,8 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 **How to fix:** Reset the timer inside the command's `setStart` step, so it starts counting when the command actually begins.
 
+**Fixed (2026-12-06):** `driveForward` now uses the new `driveTimedCommand`, which resets its timer in `setStart`.
+
 ---
 
 <a name="part-2"></a>

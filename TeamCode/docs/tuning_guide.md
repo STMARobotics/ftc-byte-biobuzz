@@ -314,6 +314,17 @@ After the shot table is in, run the full shooter (hold the trigger) and fine-tun
 
 ---
 
+## 9. Auto (Blue Auto / Red Auto)
+
+The auto turns the turret to `AUTO_TURRET_START_DEG`, shoots for `AUTO_SHOOT_SECONDS`, then parks: left, forward, left. Every number below is in `Constants.java` and is made up until you test it.
+
+1. **Start with timers** (`AUTO_USE_PEDRO = false`) if Pedro isn't trusted yet. Adjust `AUTO_LEFT_1_S`, `AUTO_FORWARD_S`, `AUTO_LEFT_2_S` and `AUTO_TIMED_POWER` until it parks where you want. Battery charge changes how far it goes, so test with a charged battery.
+2. **Then try Pedro** (`AUTO_USE_PEDRO = true`). Measure the moves in inches and set `AUTO_LEFT_1_IN`, `AUTO_FORWARD_IN` and `AUTO_LEFT_2_IN`. Pedro uses the OTOS to drive exact distances, so it should be the same every time.
+3. **Shooting:** set `AUTO_TURRET_START_DEG` so the goal is in the camera's view from the starting spot, and `AUTO_SHOOT_SECONDS` long enough to empty the robot.
+4. Check **both** Blue Auto and Red Auto. If red's side is a mirror image, it may need to move right instead of left.
+
+---
+
 ## Record sheet
 
 Fill this in as you go, then copy the values into `Constants.java`. Keep it in the doc as a record, so you can see when each value last changed.
@@ -343,3 +354,5 @@ Fill this in as you go, then copy the values into `Constants.java`. Keep it in t
 | `TURRET_AIM_TOLERANCE_DEG` | | | | |
 | `FLYWHEEL_IDLE_RPM` | | | | |
 | Shot table (`shot_table.json`) | rows: | | | spots: |
+| `AUTO_TURRET_START_DEG` / `AUTO_SHOOT_SECONDS` | | | | |
+| Auto park (inches or seconds) | | | | Pedro / timers: |

@@ -513,7 +513,7 @@ Follow the tuning order:
 - [X] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`) and the legacy SolversLib OpModes (`DriverControlledOpMode`, `SimpleAutoOpMode`)
 - [X] Convert `Intake`, `Kicker` and `Otos` off SolversLib ([Issue 19](potential_issues.md#issue-19)). `Otos` was an empty class, so it was deleted.
 - [X] Once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle`, and check it still builds
-- [ ] Fix the `driveForward` timer (issue 10)
+- [X] Fix the `driveForward` timer (issue 10)
 - [ ] Replace "I don't know what this does" and "made up" comments with real explanations
 - [ ] Update the design docs if anything was built differently from how they describe it
 

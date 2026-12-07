@@ -63,7 +63,9 @@ on the robot that the shoot and home sequences still run all the way through.
   hold = shoot, release = home; dpad down/left/right = turret presets. Control list in Task 10.
 - T15 wiring: code done (2026-12-06). Driver Station now lists Blue/Red TeleOp and Blue/Red Auto (the shared
   `IvyManualOpMode`/`IvyAutoOpMode` are abstract). `Robot.init` logs alliance, pipeline and shot table mode.
-  The autos still only drive forward; a real auto routine is its own task.
+  Auto stub (2026-12-06): turret to `AUTO_TURRET_START_DEG`, shoot for `AUTO_SHOOT_SECONDS`, then park left/forward/left
+  with Pedro + OTOS (`AUTO_USE_PEDRO = true`) or timers. All numbers made up; red may need mirroring.
+  `Drive` gained `driveTimedCommand`, `followCommand(Path)` and `setPose`; the `driveForward` timer bug is fixed.
 - Next: robot testing and tuning (T04 servos, T05 Limelight, flywheel KS/KV, T11 turret, T15 checks, then the
   shot table or SINGLE_SHOT values). Code leftovers: §5 requirements, Flywheel Tuning hold-RPM mode, intake mode
   enum, Hood.isAtTarget() has no real feedback. SolversLib is fully removed (2026-12-06).

@@ -135,6 +135,31 @@ public class Constants {
     public static final long GATE_SINGLE_SHOT_MS = 300;
 
 
+// Auto (shoot, then park: left, forward, left). All distances and times are made up. TUNE
+//    The turret turns here first, so the goal is in the camera's view (0 = facing the back).
+// TUNE
+    public static final double AUTO_TURRET_START_DEG = 0;
+//    How long to shoot before parking.
+// TUNE
+    public static final double AUTO_SHOOT_SECONDS = 5;
+//    true: park with Pedro Pathing and the OTOS (distances in inches).
+//    false: park on timers (seconds at AUTO_TIMED_POWER), like the old drive-forward auto.
+    public static final boolean AUTO_USE_PEDRO = true;
+// TUNE
+    public static final double AUTO_LEFT_1_IN = 12;
+// TUNE
+    public static final double AUTO_FORWARD_IN = 24;
+// TUNE
+    public static final double AUTO_LEFT_2_IN = 12;
+// TUNE
+    public static final double AUTO_TIMED_POWER = 0.5;
+// TUNE
+    public static final double AUTO_LEFT_1_S = 0.5;
+// TUNE
+    public static final double AUTO_FORWARD_S = 1.0;
+// TUNE
+    public static final double AUTO_LEFT_2_S = 0.5;
+
     // Intake
     public static final double INTAKE_SPEED = 0.8;
 

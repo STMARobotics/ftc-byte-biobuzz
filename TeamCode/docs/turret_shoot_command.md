@@ -1300,7 +1300,16 @@ Every command in the home tree is a **set-state** command, so it puts each part 
   2. Call `Scheduler.execute()`.
   3. Call `telemetry.update()`. Without it, nothing added to telemetry ever appears on the Driver Hub, and every "check telemetry" test in this guide shows nothing.
 
-**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. For example, a sequence of: drive to a spot, `turret.turnToCommand(angle)`, `autoShootCommand(3)`, drive away. Every auto should end with the turret home (section 3.5).
+**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. Every auto should end with the turret home (section 3.5).
+
+**The auto stub** (in the shared `IvyAutoOpMode`, so Blue Auto and Red Auto both run it, each with its own pipeline) is a `sequential` of:
+1. `turret.turnToCommand(AUTO_TURRET_START_DEG)`, so the goal is in the camera's view.
+2. `autoShootCommand(AUTO_SHOOT_SECONDS)`: shoot for that long, then put everything home.
+3. **Park:** move left, then forward, then left again.
+   - If `AUTO_USE_PEDRO` is true, it uses Pedro Pathing and the OTOS. It tells Pedro the robot is at (0, 0) facing forward, then follows three straight lines (`Paths.line`) with `drive.followCommand(path)`, `AUTO_LEFT_1_IN`, `AUTO_FORWARD_IN` and `AUTO_LEFT_2_IN` inches long. In Pedro, x is forward and y is left.
+   - If it's false, it uses timers instead: `drive.driveTimedCommand(forward, strafe, seconds)` at `AUTO_TIMED_POWER` for `AUTO_LEFT_1_S`, `AUTO_FORWARD_S` and `AUTO_LEFT_2_S` seconds.
+
+All of these numbers are in `Constants.java` and are made up until tested. Both alliances move **left**; if the red side of the field is a mirror image, red may need to move right instead.
 
 **Clean-up:** once this works, delete the empty `AutoShootCommand.java` and `ManualShoot.java`, along with the other legacy command classes.
 

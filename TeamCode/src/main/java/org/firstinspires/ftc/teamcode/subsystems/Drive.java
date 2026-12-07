@@ -4,6 +4,9 @@ import static org.firstinspires.ftc.teamcode.globals.Constants.*;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.pedro.PedroCommands;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -109,19 +112,33 @@ public class Drive  {
     }
 
     public Command driveForward(double driveTimeSeconds, double driveSpeed){
-        ElapsedTime timer;
-        timer = new ElapsedTime();
-        timer.reset();
+        return driveTimedCommand(driveSpeed, 0, driveTimeSeconds);
+    }
+
+    /**
+     * Drives robot-centric at a fixed power for a number of seconds, then stops.
+     * forward: + is forward. strafe: + is LEFT. Used when Pedro/OTOS isn't trusted yet.
+     */
+    public Command driveTimedCommand(double forward, double strafe, double seconds){
+        ElapsedTime timer = new ElapsedTime();
         return Command.build()
-                .setExecute(() ->
-                {
-                    this.driveRobotCentric(driveSpeed,0,0);
-                })
-                .setDone(() -> {
-                    return timer.seconds() >= driveTimeSeconds;
-                })
-                .setEnd(endCondition -> {
-                    this.stop();
-                }).requiring(this);
+                // Reset in start, not when the command is built (issue 10).
+                .setStart(timer::reset)
+                .setExecute(() -> this.driveRobotCentric(forward, strafe, 0))
+                .setDone(() -> timer.seconds() >= seconds)
+                .setEnd(endCondition -> this.stop())
+                .requiring(this);
+    }
+
+    /** Tells Pedro where the robot is now (for example Pose.zero() at the start of a path). */
+    public void setPose(Pose pose){
+        follower.setPose(pose);
+    }
+
+    /** Follows a Pedro path, updating the follower every loop. Finishes at the end of the path. */
+    public Command followCommand(Path path){
+        return PedroCommands.follow(follower, path)
+                .setExecute(follower::update)
+                .requiring(this);
     }
 }
