@@ -183,7 +183,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 ### 11. Nothing stops the turret from over-rotating
 **Where:** `subsystems/Turret.java`
 
-**Problem:** The turret is supposed to stay between **-135° and +225°**, but nothing in the code knows its angle or checks those limits.
+**Problem:** The turret is supposed to stay between **-150° and +150°** (0° = facing the back), but nothing in the code knows its angle or checks those limits.
 
 **Why it matters:** Without limits, the turret can keep turning and rip out its own wires.
 
@@ -191,7 +191,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 - Work out how many encoder ticks equal one degree of turret rotation, using the motor ticks and gear ratio.
 - Reset the encoder to 0 while the turret is at home. The shoot command design explains when: always in auto, and in TeleOp only if nothing has zeroed it since the robot turned on. A static field keeps track of that between OpModes.
 - Every loop, if the turret is at the low limit and the power would push it lower, set the power to 0. Do the same at the high limit.
-- When picking a target angle, add or subtract 360° until it lands inside the allowed range. The range is exactly 360°, so every direction has one legal angle.
+- When picking a target angle, first turn it into -180° to 180°, then keep it inside -150° to 150°. The range is only 300°, so the 60° straight ahead can't be reached: wait at the nearest limit and don't shoot.
 
 ---
 

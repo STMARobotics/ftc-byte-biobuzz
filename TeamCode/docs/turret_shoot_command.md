@@ -6,7 +6,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 **What it does:**
 - **While the operator holds the right trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
 - **When the trigger is released**, the gate closes, the flywheel drops to idle, and the hood and turret go home.
-- **The operator's dpad** turns the turret to face forward, backward, left or right (relative to the robot), so the target comes into the camera's view. The turret doesn't search on its own.
+- **The operator's dpad** turns the turret to face backward, left or right (relative to the robot), so the target comes into the camera's view. The turret can't face straight forward (see `TURRET_MAX_DEG`). It doesn't search on its own.
 - **In autonomous**, the same commands are scheduled by the auto routine instead of a button.
 
 ---
@@ -345,7 +345,9 @@ classDiagram
         +atTarget() boolean
         +isLocked() boolean
         +isAimed() boolean
+        +isInRange() boolean
         +wrap(deg) double
+        +limit(deg) double
         -updateTrackingTarget()
         +trackCommand() Command
         +turnToCommand(deg) Command
@@ -541,7 +543,7 @@ stateDiagram-v2
     }
 ```
 
-`Locked` and `NotLocked` aren't a separate field. They're what `isLocked()` answers. In every mode, the periodic drives the motor toward `targetDeg` and enforces the -135° to 225° limits.
+`Locked` and `NotLocked` aren't a separate field. They're what `isLocked()` answers. In every mode, the periodic drives the motor toward `targetDeg` and enforces the -150° to 150° limits.
 
 ### 5.2 The robot as a whole while shooting
 
@@ -758,15 +760,14 @@ Add these named numbers. Most need to be measured or tuned on the real robot. Pu
 | Constant | What it means | Starting value / how to find it |
 |---|---|---|
 | `TURRET_TICKS_PER_DEG` | Encoder ticks for one degree of turret rotation. A `double`, not an `int`. | (motor ticks per rev × how many motor turns per turret turn) ÷ 360. Check it with the calibration OpMode (Task 7). |
-| `TURRET_MIN_DEG` | Lowest safe angle | -135 |
-| `TURRET_MAX_DEG` | Highest safe angle | 225. The turret can't pass the angle between -135 and 225 (behind, on a diagonal). It was put there on purpose: it's a direction we rarely shoot from, while straight back (180) and the sides (±90) get room to adjust either way. Every direction can still be reached. The only cost is that a target just past the gap means a long swing the other way round. |
+| `TURRET_MIN_DEG` | Lowest safe angle | -150 |
+| `TURRET_MAX_DEG` | Highest safe angle | 150. **0° is home, with the turret facing the back of the robot.** The hard stops are just past -150° and 150°, so the turret covers 300°, not a full circle. It **can't reach the 60° straight ahead of the robot** (from 150° round to -150°). If the target is there, the turret waits at the nearest limit, shows OUT OF RANGE, and won't shoot until the driver turns the robot. |
 | `TURRET_HOME` | Home angle | 0. Mark the home position on the robot. |
 | `TURRET_MAX_POWER` | Most power the turret may use | Already exists (0.6). Start at 0.3 while testing. |
 | `TURRET_KP`, `TURRET_KI`, `TURRET_KD` | Turret PID gains (`KI` is the integral gain) | Start `KP` at 0.01 and raise it until the turret reaches a target quickly. Add a little `KD` if it overshoots. Leave `KI` at 0 unless the turret stops just short of its target. |
 | `TURRET_AIM_TOLERANCE_DEG` | How close counts as "aimed" | Start at 1.5. Make it bigger if the turret never says it's aimed, and smaller if shots miss to the side. |
 | `LOST_TIMEOUT_S` | How long after the last frame with the target the turret still counts as locked | 0.25. Raise it if the lock flickers. |
-| `TURRET_PRESET_FRONT_DEG` | Dpad up: face the front of the robot | 0 |
-| `TURRET_PRESET_BACK_DEG` | Dpad down: face the back | 180 |
+| `TURRET_PRESET_BACK_DEG` | Dpad down: face the back (home) | 0. There's no front preset: straight ahead is out of reach. |
 | `TURRET_PRESET_LEFT_DEG`, `TURRET_PRESET_RIGHT_DEG` | Dpad left / right: face each side | 90 and -90. Check which way is positive with the calibration OpMode (Task 7), and swap them if needed. |
 | `TURRET_MANUAL_DEG_PER_S` | How fast the stick turns the turret in the calibration OpMode | 60 |
 
@@ -975,6 +976,7 @@ The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands chang
 
 **Fields:**
 - the turret motor, a `DcMotorEx` (replaces the SolversLib `MotorEx`)
+- `inRange`: true/false, starts as true. False when the target is in the gap the turret can't reach.
 - `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, `TURRET_KI` and `TURRET_KD` (replaces the SolversLib one)
 - `limelight`: passed into the constructor
 - `mode`: starts as `HOLD`
@@ -998,20 +1000,22 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 
 **Method `getAngleDeg()`** returns the motor's `getCurrentPosition()` ÷ `TURRET_TICKS_PER_DEG`.
 
-**Method `wrap(double deg)`** returns a double. It makes any angle fit inside the safe range. The range -135 to 225 is exactly 360°, so every direction has one legal angle. Steps:
-1. While `deg` is less than `TURRET_MIN_DEG`, add 360.
-2. While `deg` is greater than or equal to `TURRET_MAX_DEG`, subtract 360.
+**Method `wrap(double deg)`** returns a double. It turns any angle into the same direction between -180 and 180. Steps:
+1. While `deg` is -180 or less, add 360.
+2. While `deg` is more than 180, subtract 360.
 3. Return `deg`.
 
-*Example:* 250 becomes -110 (same direction, inside the limits). -200 becomes 160.
+*Example:* 250 becomes -110 (same direction). -200 becomes 160.
+
+**Method `limit(double deg)`** returns `deg` kept between `TURRET_MIN_DEG` and `TURRET_MAX_DEG` (-150 to 150). The turret covers only 300°, so `wrap` alone isn't enough: a direction like 170° is real but out of reach. `limit` turns it into 150°, the closest the turret can get.
 
 **Methods that change what the turret is doing:**
-- **`setTargetAngle(double deg)`**: set `mode` to `HOLD` and `targetDeg` to `wrap(deg)`.
-- **`hold()`**: set `mode` to `HOLD` and `targetDeg` to the current angle. The turret stays where it is.
-- **`startTracking()`**: set `mode` to `TRACK` and `seenTarget` to false. **Don't change `targetDeg`**: the turret stays where it is and looks there first.
+- **`setTargetAngle(double deg)`**: set `mode` to `HOLD`, `targetDeg` to `limit(wrap(deg))`, and `inRange` to true.
+- **`hold()`**: set `mode` to `HOLD`, `targetDeg` to the current angle, and `inRange` to true. The turret stays where it is.
+- **`startTracking()`**: set `mode` to `TRACK`, `seenTarget` to false, and `inRange` to true. **Don't change `targetDeg`**: the turret stays where it is and looks there first.
 - **`usePreset(double deg)`**: called by the dpad.
   - If `mode` is `TRACK` and the turret is **locked**, do nothing. It's already on the target.
-  - If `mode` is `TRACK` and **not** locked, set `targetDeg` to `wrap(deg)` and stay in `TRACK`, so it looks there.
+  - If `mode` is `TRACK` and **not** locked, set `targetDeg` to `limit(wrap(deg))` and stay in `TRACK`, so it looks there.
   - If `mode` is `HOLD`, call `setTargetAngle(deg)`, so it turns there now, ready for the next shot.
 
 **Question methods:**
@@ -1019,7 +1023,8 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 - **`getTargetDeg()`** returns `targetDeg`.
 - **`atTarget()`** returns true if the difference between `getAngleDeg()` and `targetDeg` (always positive) is less than `TURRET_AIM_TOLERANCE_DEG`.
 - **`isLocked()`** returns true if **all three**: `mode` is `TRACK`, `seenTarget` is true, and `sinceSeen` shows less than `LOST_TIMEOUT_S`.
-- **`isAimed()`** returns true if `isLocked()` **and** `atTarget()`. This is the turret's "ready to shoot" answer.
+- **`isInRange()`** returns `inRange`: false when the target is in the gap straight ahead that the turret can't reach.
+- **`isAimed()`** returns true if `isLocked()` **and** `isInRange()` **and** `atTarget()`. This is the turret's "ready to shoot" answer. Without `isInRange()`, the turret would reach the limit, count as "at target", and shoot the wrong way.
 
 **Commands** (Appendix A.2 and A.3 show examples of each kind):
 - **`trackCommand()`** is a **while-running** command built with `Command.build()`:
@@ -1041,7 +1046,9 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
    1. *Local variables:* `seesTarget` = the Limelight's `hasValidTarget()`, and `frameTime` = the Limelight's `getFrameTime()`.
    2. If `seesTarget` **and** `frameTime` is different from `lastFrameTime` (a new frame showing the target):
       - Save `frameTime` into `lastFrameTime`.
-      - Set `targetDeg` to `wrap(current angle + tx)`. The camera turns with the turret, so `tx` says how much further to go. *(If Task 4 showed `tx` is negative when the target is right, use **minus** here.)*
+      - *Local variable:* `wanted` = `wrap(current angle + tx)`. The camera turns with the turret, so `tx` says how much further to go. *(If Task 4 showed `tx` is negative when the target is right, use **minus** here.)*
+      - Set `inRange` to true if `wanted` is between `TURRET_MIN_DEG` and `TURRET_MAX_DEG`, otherwise false.
+      - Set `targetDeg` to `limit(wanted)`. Out of reach, the turret waits at the nearest limit.
       - Set `seenTarget` to true and restart `sinceSeen`.
    3. Otherwise, do nothing. Keep `targetDeg` as it is: the same frame was already used, or the target isn't in view, so stay at the last aim.
 2. **Drive the motor toward `targetDeg`** (the same in both modes):
@@ -1050,13 +1057,14 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
    3. Keep `power` between −`TURRET_MAX_POWER` and +`TURRET_MAX_POWER`.
    4. **Safety:** if `angle` is at or below `TURRET_MIN_DEG` and `power` is negative, set `power` to 0. If `angle` is at or above `TURRET_MAX_DEG` and `power` is positive, set `power` to 0.
    5. Set the motor power.
-3. Add `mode`, `angle`, `targetDeg` and `isLocked()` to telemetry.
+3. Add `mode`, `angle`, `targetDeg` and `isLocked()` to telemetry, and "OUT OF RANGE" when `inRange` is false.
 
 **Check your work, in this order:**
 1. Do the calibration OpMode (Task 7) first. It tests the angle and the limits.
 2. Bind a button so that pressing it schedules `trackCommand()` and releasing it cancels the same command. With the target in view, the turret should lock on and follow it as you move the robot. With the target out of view, it should stay still. When you let go, telemetry should show `HOLD`.
 3. While tracking, cover the camera for a moment. The turret should stay at its last aim and pick the target back up when you uncover it.
-4. Bind a button to `homeCommand()`. The turret should return to 0.
+4. Bind a button to `homeCommand()`. The turret should return to 0 (facing the back).
+5. Track a target, then turn the robot so the target is straight ahead. The turret should stop at the limit and show OUT OF RANGE, and `isAimed()` should stay false.
 
 ---
 
@@ -1080,14 +1088,14 @@ It reads the gamepad directly. It doesn't use `Robot`, `Bindings` or the shoot c
 6. Every loop:
    1. Work out `dt`, the seconds since the last loop.
    2. **Stick:** if gamepad1's left stick x is pushed past 0.05, call the turret's `setTargetAngle` with (`getTargetDeg()` + stick × `TURRET_MANUAL_DEG_PER_S` × `dt`). Because this goes through `setTargetAngle` and periodic, the angle limits still apply.
-   3. **Buttons** for checking the angle: A → `setTargetAngle(0)`, B → `setTargetAngle(90)`, X → `setTargetAngle(-90)`, Y → `setTargetAngle(180)`.
+   3. **Buttons** for checking the angle: A → `setTargetAngle(0)`, B → `setTargetAngle(90)`, X → `setTargetAngle(-90)`, Y → `setTargetAngle(TURRET_MAX_DEG)`.
    4. Call `Scheduler.execute()`.
    5. Show on telemetry: the turret angle in degrees, the raw encoder ticks, the target angle, whether the Limelight sees the target, and `tx`.
    6. Call `telemetry.update()`.
 
 **How to use it:**
 1. **Check ticks per degree:** press B. Measure the real angle with a protractor or a phone app. If it isn't 90°, fix `TURRET_TICKS_PER_DEG` and try again. Note which way is positive.
-2. **Check the limits:** use the stick to drive slowly toward -135° and 225°. The turret must stop at each one.
+2. **Check the limits:** use the stick to drive slowly toward -150° and 150°. The turret must stop at each one **before** it touches the hard stop.
 3. **Set the side presets:** when you pressed B (90°), did the turret turn to the robot's **left** or **right**? If left, `TURRET_PRESET_LEFT_DEG` is 90 and `TURRET_PRESET_RIGHT_DEG` is -90. If right, swap them.
 4. **Check `tx`:** point the turret at the target with the stick. `tx` should get close to 0 when the shooter is lined up with the target. If it isn't, the crosshair needs adjusting (see `limelight_setup.md`).
 
@@ -1515,7 +1523,9 @@ private void updateTrackingTarget() {
     // Only act on a NEW frame that shows the target.
     if (seesTarget && frameTime != lastFrameTime) {
         lastFrameTime = frameTime;
-        targetDeg = wrap(getAngleDeg() + limelight.getTx());
+        double wanted = wrap(getAngleDeg() + limelight.getTx());
+        inRange = wanted >= TURRET_MIN_DEG && wanted <= TURRET_MAX_DEG;
+        targetDeg = limit(wanted);       // out of reach: wait at the nearest limit
         seenTarget = true;
         sinceSeen.reset();
     }

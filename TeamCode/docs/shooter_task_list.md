@@ -178,7 +178,7 @@ This is a small task, but everything else needs it. Without it, no button works 
 - [X] Add every constant in the Task 1 tables, using the starting values, each with a `// TUNE` comment
 - [X] Change the servo positions (`HOOD_HOME`, `GATE_OPEN`, `GATE_CLOSED`, and the kicker ones) from `int` to `double`
 - [X] Rename `linearDistance` and `time` to clear names (issue 3)
-- [X] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign.
+- [X] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign. *(Changed 2026-12-06: 0° is now the back, so back = 0 and there's no front preset.)*
 
 **Done when:**
 - [X] The code builds
@@ -354,7 +354,7 @@ This is the biggest task. Take it one step at a time.
 - [X] Write the OpMode as described in Task 7 (generated with AI). Raw encoder ticks work now; angles, button moves and `tx` need T08 and T10 first.
 - [ ] Read through the code and make sure you understand it
 - [ ] Check `TURRET_TICKS_PER_DEG` with the 90° button, and fix it if needed
-- [ ] Check that the turret stops at -135° and 225°
+- [ ] Check that the turret stops at -150° and 150°, before the hard stops
 - [ ] Set the left/right preset signs
 - [ ] Set the Limelight crosshair left/right, so `tx` is 0 when the shooter is lined up (both pipelines)
 

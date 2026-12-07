@@ -33,7 +33,8 @@ Notes for Claude Code when working in this repo. The current status and open ite
 - Ivy facts: `done` defaults to `() -> false`; `Commands.instant(...)` returns a `CommandBuilder`, so
   `instant(...).requiring(this)` works; Scheduler default is `ConflictBehavior.OVERRIDE`.
 - Alliance comes from the OpMode (Blue/Red variants with an abstract `allianceColor()`).
-- Turret range is -135°..225°, seam on the back diagonal on purpose. A static `encoderZeroed` flag keeps
+- Turret: 0° = home = facing the back of the robot. Range -150°..150° (hard stops just outside), so the 60° straight
+  ahead is unreachable; tracking a target there waits at the limit and never counts as aimed. A static `encoderZeroed` flag keeps
   the zero from Auto into TeleOp; deploying code or restarting the app resets it. No manual re-zero button.
 
 ## Working rules (from the team lead)

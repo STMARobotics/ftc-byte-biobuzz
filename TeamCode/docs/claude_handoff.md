@@ -58,6 +58,8 @@ on the robot that the shoot and home sequences still run all the way through.
   broken file = one shooting position from `SINGLE_SHOT_RPM` / `SINGLE_SHOT_HOOD`. `isLoadedOk()` became `isSingleShot()`.
 - T14 ShootingCommandsFactory: code done (2026-12-06). `Robot.init` now loads the shot table (pulled forward from T15,
   because `aimShotCommand` needs it). Test it with T13's trigger binding.
+- Turret range changed (2026-12-06): 0° = facing the back, limits -150..150 (hard stops just outside). Straight ahead
+  is unreachable: tracking waits at the limit, shows OUT OF RANGE, and `isAimed()` stays false. No front preset.
 - Next code: T13 Bindings, then T15 wiring (SINGLE SHOT / row count on telemetry, Red/Blue OpModes).
 - Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 

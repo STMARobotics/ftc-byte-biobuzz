@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
  *
  * Controls (gamepad 1):
  *   Left stick X   turn the turret slowly (through the Turret class, so the limits apply)
- *   A  go to 0     B  go to 90     X  go to -90     Y  go to 180
+ *   A  go to 0 (home, facing back)   B  go to 90   X  go to -90   Y  go to 150 (the limit)
  */
 @TeleOp(name = "Turret Calibration", group = "Tuning")
 public class TurretCalibrationOpMode extends LinearOpMode {
@@ -78,7 +78,7 @@ public class TurretCalibrationOpMode extends LinearOpMode {
             if (gamepad1.a) turret.setTargetAngle(0);
             if (gamepad1.b) turret.setTargetAngle(90);
             if (gamepad1.x) turret.setTargetAngle(-90);
-            if (gamepad1.y) turret.setTargetAngle(180);
+            if (gamepad1.y) turret.setTargetAngle(Constants.TURRET_MAX_DEG);
 
             Scheduler.execute();
 
@@ -91,7 +91,7 @@ public class TurretCalibrationOpMode extends LinearOpMode {
             telemetry.addData("Sees target", limelight.hasValidTarget());
             telemetry.addData("tx", "%.2f", limelight.getTx());
             telemetry.addLine();
-            telemetry.addLine("Stick X: turn   A: 0   B: 90   X: -90   Y: 180");
+            telemetry.addLine("Stick X: turn   A: 0   B: 90   X: -90   Y: 150");
             telemetry.update();
         }
     }

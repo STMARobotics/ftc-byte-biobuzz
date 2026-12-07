@@ -91,8 +91,10 @@ public class Constants {
 // TUNE
     // A double, not an int: ticks ÷ an int would drop the decimals and the angle would jump.
     public static final double TURRET_TICKS_PER_DEG = 100;
-    public static final double TURRET_MIN_DEG = -135;
-    public static final double TURRET_MAX_DEG = 225;
+    // 0° = home = the turret facing the BACK of the robot. The hard stops are just past ±150°,
+    // so the turret can't reach the 60° straight ahead of the robot (from 150° round to -150°).
+    public static final double TURRET_MIN_DEG = -150;
+    public static final double TURRET_MAX_DEG = 150;
     // TUNE
     public static final double TURRET_MAX_POWER = .3;
     // TUNE
@@ -106,8 +108,8 @@ public class Constants {
     public static final double TURRET_AIM_TOLERANCE_DEG = 1.5;
     // TUNE
     public static final double LOST_TIMEOUT_S = .25;
-    public static final double TURRET_PRESET_FRONT_DEG = 0;
-    public static final double TURRET_PRESET_BACK_DEG = 180;
+    // No front preset: straight ahead is out of the turret's reach.
+    public static final double TURRET_PRESET_BACK_DEG = 0;
     public static final double TURRET_PRESET_LEFT_DEG = -90;
     public static final double TURRET_PRESET_RIGHT_DEG = 90;
     public static final double TURRET_MANUAL_DEG_PER_S = 60;

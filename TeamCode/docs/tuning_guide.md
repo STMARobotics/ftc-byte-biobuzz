@@ -158,7 +158,7 @@ Telemetry shows the power, the RPM (smoothed and raw), the battery voltage, and 
 | A | Go to 0° |
 | B | Go to 90° |
 | X | Go to -90° |
-| Y | Go to 180° |
+| Y | Go to 150° (the limit) |
 
 Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, the ticks-per-degree constant, the limits, and whether the Limelight sees the target (with `tx`).
 
@@ -171,9 +171,11 @@ Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, t
 
 **Once T10 works:**
 1. Press **B** (90°). Measure the real angle. If it isn't 90°, adjust `TURRET_TICKS_PER_DEG` and try again.
-2. **Which way is positive?** When you pressed B, did the turret turn to the robot's **left** or **right**? If **left**, `TURRET_PRESET_LEFT_DEG` = 90 and `TURRET_PRESET_RIGHT_DEG` = -90. If **right**, it's the other way round. (Right now the code has LEFT = -90 and RIGHT = 90, so check this.)
-3. **Limits:** push the stick slowly toward -135° and then toward 225°. The turret **must stop** at each one. If it doesn't, press Stop at once and fix the limit code before going further.
-4. Press A to go home.
+2. **Which way is positive?** At 0° the turret faces the **back** of the robot. When you pressed B, did the turret turn to point at the robot's **left** side or its **right** side? If **left**, `TURRET_PRESET_LEFT_DEG` = 90 and `TURRET_PRESET_RIGHT_DEG` = -90. If **right**, it's the other way round. (Right now the code has LEFT = -90 and RIGHT = 90, so check this.)
+3. **Limits:** push the stick slowly toward -150° and then toward 150°. The turret **must stop** at each one, before it touches the hard stop. If it doesn't, press Stop at once and fix the limit code before going further.
+4. Press A to go home (facing the back).
+
+**For the drive team:** the turret can't face straight ahead of the robot. If the goal is in front, the turret waits at its limit, telemetry shows **OUT OF RANGE**, and it won't shoot. Turn the robot until OUT OF RANGE goes away.
 
 ---
 
@@ -188,7 +190,7 @@ Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, t
    - **Too slow, or stops short of the target:** raise `KP` (try doubling it).
    - **Overshoots and swings back, or shakes:** lower `KP`, or add a little `KD` (start around a tenth of `KP`).
 4. Aim for: gets to the target quickly, overshoots a little or not at all, and settles without shaking.
-5. Test a big move too: **X** (-90°) to **Y** (180°).
+5. Test a big move too: **X** (-90°) to **Y** (150°).
 6. If it always stops a degree or two short, a tiny `TURRET_KI` can close the gap. Usually it isn't needed.
 7. Once it's good, raise `TURRET_MAX_POWER` a bit if you need faster turning, and check again.
 

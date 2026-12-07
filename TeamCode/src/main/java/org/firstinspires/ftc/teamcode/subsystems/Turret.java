@@ -50,6 +50,8 @@ public class Turret {
     private boolean seenTarget = false;
     /** Restarts every time the target is seen. */
     private final ElapsedTime sinceSeen = new ElapsedTime();
+    /** False when the target is in the gap the turret can't reach (straight ahead of the robot). */
+    private boolean inRange = true;
 
     public Turret(HardwareMap hardwareMap, Limelight limelight){
         this.limelight = limelight;
@@ -73,27 +75,35 @@ public class Turret {
         return turretMotor.getCurrentPosition() / TURRET_TICKS_PER_DEG;
     }
 
-    /** Moves any angle into the safe range (-135 to 225), keeping the same direction. */
+    /** Turns any angle into the same direction between -180 and 180. */
     public double wrap(double deg){
-        while (deg < TURRET_MIN_DEG) deg += 360;
-        while (deg >= TURRET_MAX_DEG) deg -= 360;
+        while (deg <= -180) deg += 360;
+        while (deg > 180) deg -= 360;
         return deg;
+    }
+
+    /** Keeps an angle inside the turret's limits (-150 to 150). */
+    public double limit(double deg){
+        return Range.clip(deg, TURRET_MIN_DEG, TURRET_MAX_DEG);
     }
 
     public void setTargetAngle(double deg){
         mode = TurretMode.HOLD;
-        targetDeg = wrap(deg);
+        targetDeg = limit(wrap(deg));
+        inRange = true;
     }
 
     /** Stay where we are. */
     public void hold(){
         mode = TurretMode.HOLD;
         targetDeg = getAngleDeg();
+        inRange = true;
     }
 
     public void startTracking(){
         mode = TurretMode.TRACK;
         seenTarget = false;
+        inRange = true;
         // targetDeg is NOT changed: look where we're already pointing.
     }
 
@@ -101,7 +111,7 @@ public class Turret {
     public void usePreset(double deg){
         if (mode == TurretMode.TRACK) {
             if (!isLocked()) {
-                targetDeg = wrap(deg);   // look there, still tracking
+                targetDeg = limit(wrap(deg));   // look there, still tracking
             }
             // Locked: already on the target, do nothing.
         } else {
@@ -127,9 +137,14 @@ public class Turret {
                 && sinceSeen.seconds() < LOST_TIMEOUT_S;
     }
 
-    /** The turret's "ready to shoot" answer. */
+    /** False when the target is in the gap straight ahead that the turret can't reach. */
+    public boolean isInRange(){
+        return inRange;
+    }
+
+    /** The turret's "ready to shoot" answer. Never true when the target is out of reach. */
     public boolean isAimed(){
-        return isLocked() && atTarget();
+        return isLocked() && inRange && atTarget();
     }
 
     /** In TRACK mode: use each new camera frame once to move the target. See Appendix A.6. */
@@ -141,7 +156,10 @@ public class Turret {
             lastFrameTime = frameTime;
             // The camera turns with the turret, so tx says how much further to go.
             // If T08 showed tx is negative when the target is to the right, use minus here.
-            targetDeg = wrap(getAngleDeg() + limelight.getTx());
+            double wanted = wrap(getAngleDeg() + limelight.getTx());
+            // Out of reach: wait at the nearest limit. isAimed() stays false, so the gate stays shut.
+            inRange = wanted >= TURRET_MIN_DEG && wanted <= TURRET_MAX_DEG;
+            targetDeg = limit(wanted);
             seenTarget = true;
             sinceSeen.reset();
         }
@@ -176,8 +194,9 @@ public class Turret {
 
     /** Adds the turret's values to telemetry. Called every loop by periodic(). */
     public void addTelemetry(Telemetry telemetry, double angle, double power) {
-        telemetry.addData("Turret", "%s  %.1f° → %.1f°  pwr %.2f  %s",
-                mode, angle, targetDeg, power, isLocked() ? "LOCKED" : "");
+        telemetry.addData("Turret", "%s  %.1f° → %.1f°  pwr %.2f  %s%s",
+                mode, angle, targetDeg, power, isLocked() ? "LOCKED" : "",
+                inRange ? "" : " OUT OF RANGE");
     }
 
     /** Runs every loop with no requirements. */

@@ -24,7 +24,7 @@ Work through it **in order**. The shot table and the turret both depend on the c
 
 - Plug the Limelight into a **USB 3.0 port on the Control Hub**. It's powered over USB, so no other power cable is needed.
 - Use a short, strain-relieved cable.
-- **Leave enough slack for the turret's full range**, -135° to 225°. Turn the turret by hand through its whole range with the robot off, and check that the cable never pulls tight or snags. This is one of the reasons the turret has angle limits.
+- **Leave enough slack for the turret's full range**, -150° to 150° (0° = facing the back of the robot). Turn the turret by hand through its whole range with the robot off, and check that the cable never pulls tight or snags. This is one of the reasons the turret has angle limits.
 
 <a name="firmware"></a>
 ## 3. Firmware
