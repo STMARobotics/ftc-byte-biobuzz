@@ -39,8 +39,7 @@ Driving works again (confirmed 2026-12-06). `opmodes/IvyDebugManualOpMode.java` 
 - `FLYWHEEL_KV = .8` should be about `0.0002` (power per RPM). Measure with Flywheel Tuning.
 - `TURRET_TICKS_PER_DEG = 100` (now a `double`): measure it with Turret Calibration.
 - `TURRET_KP = 0.01` is a starting value. Tune it with Turret Calibration.
-- `HOOD_HOME`, `KICKER_ON_FLOOR`, `KICKER_STORED` are `int`s with made-up values; servo positions are
-  `double`s from 0 to 1. Measure with Servo Tuning.
+- `HOOD_HOME`, `KICKER_ON_FLOOR`, `KICKER_STORED` are now `double`s but still made-up values. Measure with Servo Tuning.
 - Turret presets LEFT = -90, RIGHT = 90: check the sign on the robot.
 
 ## 5. Code behind the docs: requirements on instant commands
@@ -62,7 +61,12 @@ on the robot that the shoot and home sequences still run all the way through.
   is unreachable: tracking waits at the limit, shows OUT OF RANGE, and `isAimed()` stays false. No front preset.
 - T13 Bindings + T15 button bindings: done (2026-12-06). Everything on the driver's gamepad for now: left trigger
   hold = shoot, release = home; dpad down/left/right = turret presets. Control list in Task 10.
-- Next code: rest of T15 (SINGLE SHOT / row count on telemetry, Red/Blue OpModes).
+- T15 wiring: code done (2026-12-06). Driver Station now lists Blue/Red TeleOp and Blue/Red Auto (the shared
+  `IvyManualOpMode`/`IvyAutoOpMode` are abstract). `Robot.init` logs alliance, pipeline and shot table mode.
+  The autos still only drive forward; a real auto routine is its own task.
+- Next: robot testing and tuning (T04 servos, T05 Limelight, flywheel KS/KV, T11 turret, T15 checks, then the
+  shot table or SINGLE_SHOT values). Code leftovers: §5 requirements, Flywheel Tuning hold-RPM mode, intake mode
+  enum, Hood.isAtTarget() has no real feedback. SolversLib is fully removed (2026-12-06).
 - Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 
 ## 7. Open decisions (see `shooter_task_list.md`)

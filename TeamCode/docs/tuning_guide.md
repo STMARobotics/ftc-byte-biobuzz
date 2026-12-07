@@ -91,7 +91,7 @@ If a servo shows "not configured", its name in the robot configuration doesn't m
 5. Stop the OpMode, put the numbers in `Constants.java`, rebuild and deploy.
 6. **Check:** run Servo Tuning again. Each servo should start at its new value when enabled, and none should press against anything.
 
-**Note:** the servo positions in `Constants.java` must be `double`, not `int`. An `int` can only hold 0 or 1. `HOOD_HOME` and the kicker positions are still `int` in the code; change them before putting in real values.
+**Note:** the servo positions in `Constants.java` must be `double`, not `int`. An `int` can only hold 0 or 1. They're all `double` now.
 
 ---
 

@@ -336,6 +336,8 @@ A natural idea is to make the intake and vomit commands both require the intake 
 - **Delete the legacy SolversLib OpModes and commands** instead of converting them.
 - **Last:** once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle` and check the project still builds. If you do this earlier, the build breaks until every file is converted.
 
+**Fixed (2026-12-06):** nothing imports SolversLib any more, and it's removed from `build.dependencies.gradle`. `Kicker` uses a plain `Servo`; `Otos` and `DriveForwardCommand` were empty and deleted.
+
 ---
 
 <a name="issue-20"></a>

@@ -147,7 +147,7 @@ Everyone working on the shooter should do this first.
 
 **Set up:**
 - [ ] Pull the latest code and make sure it builds in Android Studio
-- [ ] Deploy it to the robot once, and run `IvyManualOpMode` to make sure driving works
+- [ ] Deploy it to the robot once, and run `Blue TeleOp` (it was `IvyManualOpMode`) to make sure driving works
 
 **Done when:** you can explain to someone else what `periodic()` does and why `trackCommand` needs an `end` step.
 
@@ -424,11 +424,11 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 **Files:** `globals/Robot.java`, OpModes (shared TeleOp and auto, plus red and blue versions of each)
 **Read:** [Task 10](turret_shoot_command.md#task-10), [Class diagram 4.2, OpModes](turret_shoot_command.md#class-diagram-opmodes), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
 
-- [ ] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table
+- [X] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table, and logs the alliance, pipeline and shot table mode
 - [X] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR` (done in the `Limelight` constructor)
-- [ ] Make Red TeleOp, Blue TeleOp, Red Auto and Blue Auto. Each one only sets `ALLIANCE_COLOR`; the shared classes hold all the logic and set it **before** `Robot.init`
-- [ ] Red Auto preselects Red TeleOp, and Blue Auto preselects Blue TeleOp
-- [ ] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
+- [X] Make Red TeleOp, Blue TeleOp, Red Auto and Blue Auto. Each one only sets `ALLIANCE_COLOR`; the shared classes hold all the logic and set it **before** `Robot.init`
+- [X] Red Auto preselects Red TeleOp, and Blue Auto preselects Blue TeleOp
+- [X] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
 - [X] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
 - [X] Bind the dpad to the turret presets
 
@@ -510,9 +510,9 @@ Follow the tuning order:
 **Assigned to:** Mollie (@molliemur)
 **Read:** [Issue 10](potential_issues.md#issue-10), [Issue 19](potential_issues.md#issue-19), [Issue 22](potential_issues.md#issue-22)
 
-- [ ] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`) and the legacy SolversLib OpModes (`DriverControlledOpMode`, `SimpleAutoOpMode`)
-- [ ] Convert `Intake`, `Kicker` and `Otos` off SolversLib ([Issue 19](potential_issues.md#issue-19))
-- [ ] Once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle`, and check it still builds
+- [X] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`) and the legacy SolversLib OpModes (`DriverControlledOpMode`, `SimpleAutoOpMode`)
+- [X] Convert `Intake`, `Kicker` and `Otos` off SolversLib ([Issue 19](potential_issues.md#issue-19)). `Otos` was an empty class, so it was deleted.
+- [X] Once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle`, and check it still builds
 - [ ] Fix the `driveForward` timer (issue 10)
 - [ ] Replace "I don't know what this does" and "made up" comments with real explanations
 - [ ] Update the design docs if anything was built differently from how they describe it

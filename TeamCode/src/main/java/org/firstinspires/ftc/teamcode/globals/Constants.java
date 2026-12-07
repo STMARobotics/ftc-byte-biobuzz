@@ -45,9 +45,9 @@ public class Constants {
 
 //   kicker constants
 // TUNE
-    public static final int KICKER_ON_FLOOR = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
+    public static final double KICKER_ON_FLOOR = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
     // TUNE
-    public static final int KICKER_STORED = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
+    public static final double KICKER_STORED = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
 
 // Flywheel Constants
 // TODO: 11/30/26 need to find the actual ticks
@@ -116,7 +116,7 @@ public class Constants {
     public static final int TURRET_HOME =  0;//made up num
 
 // hood
-    public static final int HOOD_HOME = 0;//made up num,
+    public static final double HOOD_HOME = 0;//made up num,
     public static final double HOOD_MIN = 0;
     // TODO: 11/30/26 Need to determine what this is for the hood
     // TUNE
