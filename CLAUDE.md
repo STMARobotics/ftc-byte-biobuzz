@@ -44,3 +44,7 @@ Notes for Claude Code when working in this repo. The current status and open ite
   real code only in Appendix A of `turret_shoot_command.md`.
 - Keep all docs consistent with each other and with the code. Use `<a name="x"></a>` for anchors (GitHub strips `id`).
 - Task list checkboxes use `[X]`.
+
+## Additional Considerations
+- Work one step at a time from claude_handoff.md. For each step: explain what you'll change and why, wait for my OK, make only that change, show the diff, and stop. Don't start the next step until I say so.
+
