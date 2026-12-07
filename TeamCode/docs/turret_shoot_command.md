@@ -4,9 +4,9 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 
 <a name="what-it-does"></a>
 **What it does:**
-- **While the operator holds the right trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
+- **While the driver holds the left trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
 - **When the trigger is released**, the gate closes, the flywheel drops to idle, and the hood and turret go home.
-- **The operator's dpad** turns the turret to face backward, left or right (relative to the robot), so the target comes into the camera's view. The turret can't face straight forward (see `TURRET_MAX_DEG`). It doesn't search on its own.
+- **The driver's dpad** (down, left, right) turns the turret to face backward, left or right (relative to the robot), so the target comes into the camera's view. The turret can't face straight forward (see `TURRET_MAX_DEG`). It doesn't search on its own.
 - **In autonomous**, the same commands are scheduled by the auto routine instead of a button.
 
 ---
@@ -37,7 +37,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 - **`Robot` only creates the parts and binds buttons.** No command logic goes there.
 - **No SolversLib.** Motors and servos use the FTC SDK's classes, and PID control uses Pedro Pathing's `PIDController`. See [Hardware classes](#hardware-classes).
 - **Naming rule:** a method that **does** something right now is a verb, like `open()`. A method that **returns a command** to do it later ends in `Command`, like `openCommand()`.
-- Shooting is on the **operator** right trigger, because the driver right trigger already controls drive speed.
+- **Everything is on the driver's gamepad for now** (one controller). Shooting is on the driver's **left** trigger, because the right trigger already controls drive speed. The full control list is in [Task 10](#task-10).
 
 Problems in the current code, and how to fix them, are in a separate doc: `potential_issues.md`. Setting up the Limelight camera itself (pipelines, tag filters, crosshair) is covered in `limelight_setup.md`. How to use the tuning OpModes is in `tuning_guide.md`. **Appendix A** has example code for the patterns used here, **Appendix B** walks through what happens loop by loop, and **Appendix C** is a prompt for generating the shot tuner with AI.
 
@@ -96,7 +96,7 @@ Cancelling `shoot` should stop every command inside it, and `turret.trackCommand
 <a name="key-ideas-aiming"></a>
 ### 2.5 How the turret aims
 
-- **When tracking starts, the turret stays where it is.** If the target is already in view, it locks on straight away. If not, it waits. The operator uses the dpad to turn it toward the target, or in auto the routine turns it first.
+- **When tracking starts, the turret stays where it is.** If the target is already in view, it locks on straight away. If not, it waits. The driver uses the dpad to turn it toward the target, or in auto the routine turns it first.
 - **Each camera frame is used only once.** The camera updates at a different rate than the robot loop, so the same `tx` reading can show up for two or three loops. Each Limelight result has a **timestamp**. The turret remembers the timestamp of the last frame it used and ignores repeats. Without this, it would add the same `tx` two or three times and overshoot.
 - **If the target disappears, the turret stays at its last aim.** That's where the target most likely still is. If the target was only blocked for a moment, the turret is already pointing at it when it comes back.
 - **If the camera sees more than one tag, it uses the closest one.** Each alliance has its own Limelight pipeline, which only reports that alliance's tags (see `limelight_setup.md`). If more than one of those is in view, the Limelight class picks the closest, meaning the one that looks **biggest** in the image. Once it has picked a tag, it **sticks with it** while it's in view, unless another tag looks clearly bigger (`TAG_SWITCH_AREA_RATIO`). That stops the turret flicking between two tags that are about the same distance away.
@@ -137,7 +137,7 @@ How it maps to the shooting steps:
 | Step | What happens | Where |
 |---|---|---|
 | 1. Start flywheel at minimum speed | Flywheel target = `MIN_LAUNCH_RPM` | `shooter.spinUpCommand()` |
-| 2. Find the target | Turret goes to `TRACK` and looks where it's pointing. The operator can turn it with the dpad. | `turret.trackCommand()` + turret periodic |
+| 2. Find the target | Turret goes to `TRACK` and looks where it's pointing. The driver can turn it with the dpad. | `turret.trackCommand()` + turret periodic |
 | 3. Lock on | Turret follows `tx` from each new frame; `isLocked()` becomes true | turret periodic |
 | 4. Set flywheel speed for the distance | Flywheel target = table speed | `aimShotCommand` |
 | 5. Set hood for the distance | Hood moves to the table position | `aimShotCommand` |
@@ -168,7 +168,7 @@ The gate closes **first**, so no ball feeds while things move. Then the flywheel
 <a name="auto"></a>
 ### 3.3 Auto
 
-In auto there's no trigger or operator, so the routine does two things the operator would do:
+In auto there's no trigger or driver, so the routine does two things the driver would do:
 
 1. **Turns the turret toward where the target will be** before shooting, with `turret.turnToCommand(angle)`. The robot's position on the path is known, so the angle is too.
 2. **Limits how long it shoots**, with `autoShootCommand(seconds)`:
@@ -286,11 +286,10 @@ classDiagram
     class Bindings {
         <<static>>
         +update()$
-        +getOperatorRightTriggerButton()$ Button
-        +getOperatorDpadUp()$ Button
-        +getOperatorDpadDown()$ Button
-        +getOperatorDpadLeft()$ Button
-        +getOperatorDpadRight()$ Button
+        +getDriverLeftTriggerButton()$ Button
+        +getDriverDpadDown()$ Button
+        +getDriverDpadLeft()$ Button
+        +getDriverDpadRight()$ Button
     }
 
     class ShootingCommandsFactory {
@@ -578,7 +577,7 @@ stateDiagram-v2
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Op as Operator
+    actor Op as Driver
     participant Bnd as Bindings / Button
     participant Sch as Ivy Scheduler
     participant Gate
@@ -626,7 +625,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Op as Operator
+    actor Op as Driver
     participant Tur as Turret
     participant LL as Limelight
 
@@ -645,7 +644,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Op as Operator
+    actor Op as Driver
     participant Bnd as Bindings / Button
     participant Sch as Ivy Scheduler
     participant Shoot as shoot (group)
@@ -1250,8 +1249,22 @@ Every command in the home tree is a **set-state** command, so it puts each part 
 `Robot` only creates the parts and binds the buttons. No command logic goes here.
 
 **`controls/Bindings.java`**
-- Add `getOperatorRightTriggerButton()`. It returns a `Button` that counts as pressed when the operator's right trigger is more than 0.5. Copy the pattern of the other button methods.
-- Add buttons for the operator's four dpad directions, such as `getOperatorDpadUp()`, following the same pattern.
+- Add `getDriverLeftTriggerButton()`. It returns a `Button` that counts as pressed when the driver's left trigger is more than 0.5. Copy the pattern of the other button methods.
+- Add buttons for the driver's dpad down, left and right, such as `getDriverDpadDown()`, following the same pattern. Dpad up isn't used: there's no front preset.
+
+**The TeleOp controls** (all on the driver's gamepad, gamepad 1, for now):
+
+| Control | Does |
+|---|---|
+| Left stick | Drive and strafe |
+| Right stick X | Turn |
+| Right trigger | Speed boost (65% at rest, 100% fully pressed) |
+| Right bumper | Intake on/off |
+| Left bumper | Spit out on/off |
+| **Left trigger, hold** | Shoot: spin up, track, aim, and feed balls when ready |
+| **Left trigger, let go** | Home: close the gate, idle the flywheel, home the hood and turret |
+| Dpad down | Turret to the back (0°, home) |
+| Dpad left / right | Turret to the robot's left / right side |
 
 **`globals/Robot.java`**
 - **Fields:** add public fields for the shooter, turret, hood, Limelight, gate and shot table.
@@ -1263,10 +1276,10 @@ Every command in the home tree is a **set-state** command, so it puts each part 
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):
   1. *Local variables:* `shoot` = `ShootingCommandsFactory.shootCommand()` and `home` = `ShootingCommandsFactory.homeCommand()`. Make each **once**, so the button cancels the same command it scheduled.
-  2. Get the operator right trigger button once.
+  2. Get the driver left trigger button once.
   3. **When pressed** (use the version that takes plain code, not a command): cancel `home`, then schedule `shoot`.
   4. **When released**: cancel `shoot`, then schedule `home`.
-  5. Bind each operator dpad direction, **when pressed**, to `turret.presetCommand(...)` with its preset angle.
+  5. Bind the driver's dpad down, left and right, **when pressed**, to `turret.presetCommand(...)` with the back, left and right preset angles.
 
 **Red and blue OpModes.** The alliance is chosen by **which OpMode the drive team picks** on the Driver Station. There's a red and a blue version of each:
 
@@ -1455,7 +1468,7 @@ public Command presetCommand(double deg) {
         .setStart(() -> usePreset(deg))
         .setDone(() -> true);
     // No .requiring(...) on purpose: requiring the turret would
-    // interrupt trackCommand while the operator is shooting.
+    // interrupt trackCommand while the driver is shooting.
 }
 ```
 

@@ -389,8 +389,8 @@ The code and a starting file with no rows (single shot). Filling in the real num
 **Files:** `controls/Bindings.java`
 **Read:** [Task 10 → Bindings](turret_shoot_command.md#task-10), [Issue 12](potential_issues.md#issue-12)
 
-- [ ] `getOperatorRightTriggerButton()` (pressed when the trigger is past 0.5)
-- [ ] Four operator dpad buttons
+- [X] `getDriverLeftTriggerButton()` (pressed when the trigger is past 0.5). Shooting moved to the driver's gamepad (one controller for now).
+- [X] Driver dpad down, left and right buttons (no dpad up: there's no front preset)
 
 **Done when:**
 - [ ] A test binding on each new button shows a telemetry message when pressed
@@ -425,12 +425,12 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 **Read:** [Task 10](turret_shoot_command.md#task-10), [Class diagram 4.2, OpModes](turret_shoot_command.md#class-diagram-opmodes), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
 
 - [ ] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table
-- [ ] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR`
+- [X] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR` (done in the `Limelight` constructor)
 - [ ] Make Red TeleOp, Blue TeleOp, Red Auto and Blue Auto. Each one only sets `ALLIANCE_COLOR`; the shared classes hold all the logic and set it **before** `Robot.init`
 - [ ] Red Auto preselects Red TeleOp, and Blue Auto preselects Blue TeleOp
 - [ ] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
-- [ ] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
-- [ ] Bind the dpad to the turret presets
+- [X] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
+- [X] Bind the dpad to the turret presets
 
 **Done when:**
 - [ ] The robot starts without errors in all four OpModes

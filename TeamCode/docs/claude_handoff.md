@@ -60,7 +60,9 @@ on the robot that the shoot and home sequences still run all the way through.
   because `aimShotCommand` needs it). Test it with T13's trigger binding.
 - Turret range changed (2026-12-06): 0° = facing the back, limits -150..150 (hard stops just outside). Straight ahead
   is unreachable: tracking waits at the limit, shows OUT OF RANGE, and `isAimed()` stays false. No front preset.
-- Next code: T13 Bindings, then T15 wiring (SINGLE SHOT / row count on telemetry, Red/Blue OpModes).
+- T13 Bindings + T15 button bindings: done (2026-12-06). Everything on the driver's gamepad for now: left trigger
+  hold = shoot, release = home; dpad down/left/right = turret presets. Control list in Task 10.
+- Next code: rest of T15 (SINGLE SHOT / row count on telemetry, Red/Blue OpModes).
 - Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 
 ## 7. Open decisions (see `shooter_task_list.md`)

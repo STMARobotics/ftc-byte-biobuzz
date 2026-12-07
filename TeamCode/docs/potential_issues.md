@@ -201,7 +201,7 @@ This is a list of problems found in the current robot code, sorted by how much t
 
 **Problem:** The driver's right trigger controls drive speed. If the shoot command also uses it, pressing it to shoot will also speed the robot up.
 
-**How to fix:** Put shooting on a different control, such as the operator's right trigger. Add a method in `Bindings` that turns a trigger into a `Button` that counts as "pressed" when the trigger is past halfway.
+**How to fix:** Put shooting on a different control. We use the driver's **left** trigger (everything is on one controller for now). Add a method in `Bindings` that turns a trigger into a `Button` that counts as "pressed" when the trigger is past halfway.
 
 ---
 
