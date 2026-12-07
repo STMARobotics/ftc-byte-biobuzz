@@ -42,10 +42,11 @@ Driving works again (confirmed 2026-12-06). `opmodes/IvyDebugManualOpMode.java` 
   `double`s from 0 to 1. Measure with Servo Tuning.
 - Turret presets LEFT = -90, RIGHT = 90: check the sign on the robot.
 
-## 5. Doc fixes still owed
-- `turret_shoot_command.md` line ~705 and ~818, and `potential_issues.md` line ~227, say `instant(...)`
-  can't take `.requiring(...)`. It can (it returns a `CommandBuilder`). Update the text; the gate's
-  open/close commands could then require the gate.
+## 5. Code behind the docs: requirements on instant commands
+The docs now say `instant(...).requiring(this)` works (it does). They also say the gate and shooter commands require
+their subsystem, but the code doesn't yet: `Gate.openCommand()/closeCommand()` and
+`Shooter.spinUpCommand()/idleCommand()` are plain `instant(...)`. Add `.requiring(this)` as its own step, then check
+on the robot that the shoot and home sequences still run all the way through.
 
 ## 6. Next features
 - T08 Limelight, then T10 Turret (both still stubs).

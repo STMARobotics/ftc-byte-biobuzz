@@ -702,10 +702,7 @@ Writing the Java is up to you, but **Appendix A** shows example code for each ne
 - Any scheduled command can be stopped with `.cancel()`.
 - The **Scheduler** runs every scheduled command once per loop when you call `Scheduler.execute()`.
 
-**Instant commands that need a requirement:** if `instant(...)` doesn't let you add `.requiring(...)`, use `Command.build()` instead (see Appendix A.2):
-- Put the action in **start**.
-- Make **done** always return true, so it finishes right away.
-- Add `.requiring(this)`.
+**Instant commands that need a requirement:** add `.requiring(this)` right after `instant(...)`, like `instant(this::open).requiring(this)`. The intake commands already work this way. Building the same thing with `Command.build()` also works (see Appendix A.2): put the action in **start**, make **done** always return true, and add `.requiring(this)`.
 
 ---
 
@@ -811,11 +808,11 @@ The gate opens to let balls up into the flywheel and closes to hold them back.
 
 **Method `isOpen()`** returns `open`.
 
-**Method `openCommand()`** returns `instant(this::open)`: a command that opens the gate and finishes right away.
+**Method `openCommand()`** returns `instant(this::open).requiring(this)`: a command that opens the gate and finishes right away.
 
-**Method `closeCommand()`** returns `instant(this::close)`.
+**Method `closeCommand()`** returns `instant(this::close).requiring(this)`.
 
-These two commands don't declare a requirement, because Ivy's `instant(...)` doesn't take one. That's fine for the gate: only `shoot` and `home` use these commands, and the trigger cancels one before scheduling the other.
+Both commands require the gate, so two commands can never move the gate at the same time.
 
 **Method `periodic()`** returns a command with **no** requirements. Every loop it adds whether the gate is open to telemetry.
 

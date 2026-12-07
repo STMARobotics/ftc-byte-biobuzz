@@ -224,7 +224,7 @@ If you uncomment them, this is what happens:
 | Same command object reused every press (issue 17) | Not a problem here, because the intake commands are instant |
 | Two toggles on the same button (issue 14) | Not a problem here, because each bumper getter is called once |
 
-**Check when you uncomment:** the old intake code writes `instant(...).requiring(this)`. Ivy's docs only show `.requiring(...)` on commands made with `Command.build()`. If the `instant` version doesn't compile, build those commands with the command builder instead: do the work in the start step and declare the intake as the requirement.
+**Checked:** the intake code writes `instant(...).requiring(this)`, and it builds. `instant(...)` returns a command builder, so `.requiring(...)` works on it just like on `Command.build()`.
 
 <a name="issue-13"></a>
 ### 13. Toggles never fire because of issue 1
