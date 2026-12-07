@@ -10,38 +10,33 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.globals.Constants;
 
 /**
- * Flywheel Tuning: finds the feedforward numbers FLYWHEEL_KS and FLYWHEEL_KV.
+ * Intake Tuning: finds a good intake power (INTAKE_SPEED).
  *
- * It runs the flywheel at a fixed power that you choose and shows the speed it reaches.
- * It talks to the motor directly, so it works before the Shooter class is done.
- * (FLYWHEEL_KP is tuned later, with the Shooter class, once it holds a target RPM.)
+ * It runs the intake at a power that you choose. It talks to the motor directly and uses the
+ * same direction as the Intake class, so positive power pulls balls in and negative pushes them out.
  *
  * How to use it:
- *   1. KS: start from 0 and raise the power slowly with dpad up. The power where the wheel
- *      JUST starts turning is KS.
- *   2. KV: run at about 0.8 power and wait for the RPM to settle. Write down the "KV estimate".
- *      Do it again at about 0.5. The two should be close; use their average.
- *   Write the numbers into Constants.java.
+ *   Press A, then raise the power until balls come in reliably without jamming.
+ *   Write that number into Constants.java as INTAKE_SPEED.
  *
  * Controls (gamepad 1):
- *   A                  start / stop the wheel (stop = power 0, it coasts)
+ *   A                  start / stop the intake (stop = power 0, it brakes)
  *   Dpad up / down     power +/- 0.01
  *   Right / left bumper power +/- 0.05
  *   B                  set power back to 0
  */
-@TeleOp(name = "intake Tuning", group = "Tuning")
+@TeleOp(name = "Intake Tuning", group = "Tuning")
 public class IntakeTuningOpMode extends LinearOpMode {
 
     private static final double SMALL_STEP = 0.01;
     private static final double BIG_STEP = 0.05;
-    /** How much to smooth the RPM reading (0 to 1). Smaller is smoother. */
 
     @Override
     public void runOpMode() throws InterruptedException {
         DcMotorEx intake = hardwareMap.get(DcMotorEx.class, Constants.INTAKE_MOTOR);
         // We set the power ourselves. The encoder still counts in this mode.
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        // Coast at zero power, so stopping doesn't slam the wheel.
+        // Brake at zero power, so the intake stops right away.
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intake.setPower(0);
 
@@ -52,7 +47,7 @@ public class IntakeTuningOpMode extends LinearOpMode {
         boolean lastA = false, lastB = false, lastUp = false, lastDown = false;
         boolean lastLeftBumper = false, lastRightBumper = false;
 
-        telemetry.addLine("Intake Tuning ready. Press A to start the wheel.");
+        telemetry.addLine("Intake Tuning ready. Press A to start the intake.");
         telemetry.update();
         waitForStart();
 
@@ -65,7 +60,7 @@ public class IntakeTuningOpMode extends LinearOpMode {
                 if (gamepad1.dpad_down && !lastDown) power -= SMALL_STEP;
                 if (gamepad1.right_bumper && !lastRightBumper) power += BIG_STEP;
                 if (gamepad1.left_bumper && !lastLeftBumper) power -= BIG_STEP;
-                // Never negative: the flywheel should never be driven backwards.
+                // Negative power runs the intake backwards (spits balls out).
                 power = Range.clip(power, -1.0, 1.0);
 
                 lastA = gamepad1.a;
@@ -77,7 +72,6 @@ public class IntakeTuningOpMode extends LinearOpMode {
 
                 intake.setPower(running ? power : 0);
 
-                // Speed: encoder ticks per second -> RPM.
                 double volts = battery.getVoltage();
 
                 telemetry.addData("Running", running ? "YES" : "no (press A)");
@@ -90,7 +84,7 @@ public class IntakeTuningOpMode extends LinearOpMode {
                 telemetry.update();
             }
         } finally {
-            // Always let the wheel coast down when the OpMode ends.
+            // Always stop the intake when the OpMode ends.
             intake.setPower(0);
         }
     }
