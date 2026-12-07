@@ -63,7 +63,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 - [ ] T09 Shooter (flywheel)
 - [ ] T10 Turret
 - [ ] T11 Turret calibration OpMode
-- [ ] T12 Shot table (code and JSON file)
+- [X] T12 Shot table (code and JSON file)
 - [ ] T13 Bindings
 - [ ] T14 ShootingCommandsFactory
 - [ ] T15 Wiring it together, and red/blue OpModes
@@ -369,16 +369,17 @@ This is the biggest task. Take it one step at a time.
 **Files:** `shooting/ShotTable.java` (new folder), `TeamCode/src/main/assets/shot_table.json` (new)
 **Read:** [Task 8](turret_shoot_command.md#task-8)
 
-The code and a starting file with made-up rows. Filling in the real numbers is T17.
+The code and a starting file with no rows (single shot). Filling in the real numbers is T17.
 
-- [ ] Create `shot_table.json` in `TeamCode/src/main/assets`, using the example rows from Task 8
-- [ ] `ShotParams` helper class, made `public static` so other classes can read `rpm` and `hood`
-- [ ] Constructor that reads the JSON text into the `TreeMap`, with the safe fallback if it's broken
-- [ ] `fromAsset()`, `isLoadedOk()` and `getMinRpms()`
-- [ ] `fetchShotParams()` with clamping and blending (not just `table.get`, which only finds exact rows)
+- [X] Create `shot_table.json` in `TeamCode/src/main/assets`, with `"rows": []` (single shot until the table is tuned)
+- [X] `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` in `Constants.java`
+- [X] `ShotParams` helper class, made `public static` so other classes can read `rpm` and `hood`
+- [X] Constructor that reads the JSON text into the `TreeMap`, and uses the single shot if it's empty or broken
+- [X] `fromAsset()`, `isSingleShot()`, `size()` and `getMinRpms()`
+- [X] `fetchShotParams()` with clamping and blending (not just `table.get`, which only finds exact rows)
 
 **Done when:**
-- [ ] The Task 8 checks pass: an exact row, a halfway value and both ends give the right answers, and a broken file shows the warning without crashing
+- [X] The Task 8 checks pass: an exact row, a halfway value and both ends give the right answers, and an empty, missing or broken file gives the single shot without crashing (checked on a computer; check `fromAsset` on the robot in T15)
 
 ---
 
@@ -472,8 +473,8 @@ Follow the tuning order:
 - [ ] Flywheel `KS` and `KV` with the **Flywheel Tuning** OpMode (`FlywheelTuningOpMode`, already written), then `KP` once the Shooter works
 - [ ] Turret `KP` and `KD`
 - [ ] Shot table: use the shot tuner (T16) at 5–7 spots on the field, from closest to farthest
-- [ ] Paste the tuner's JSON into `shot_table.json`, commit and deploy
-- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpm()`)
+- [ ] Paste the tuner's JSON into `shot_table.json`, commit and deploy (or, for one shooting spot, leave `rows` empty and set `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD`)
+- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpms()`)
 - [ ] `FLYWHEEL_RPM_TOLERANCE` and `TURRET_AIM_TOLERANCE_DEG`
 - [ ] Try `FLYWHEEL_IDLE_RPM` at 0, and only raise it if spin-up is too slow
 

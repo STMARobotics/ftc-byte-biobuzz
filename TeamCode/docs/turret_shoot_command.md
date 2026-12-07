@@ -403,10 +403,11 @@ classDiagram
 
     class ShotTable {
         -TreeMap table
-        -boolean loadedOk
+        -boolean singleShot
         +ShotTable(jsonText)
         +fromAsset(HardwareMap)$ ShotTable
-        +isLoadedOk() boolean
+        +isSingleShot() boolean
+        +size() int
         +getMinRpms() double
         +fetchShotParams(ty) ShotParams
     }
@@ -1120,19 +1121,24 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 - The rows can be in any order. The code sorts them.
 - **If the camera's mount, tilt or crosshair height ever changes, every row is wrong** and the table must be tuned again.
 
+**One shooting position.** If `rows` is empty (`"rows": []`), or the file is missing or broken, every `ty` gives the same shot: `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` from `Constants.java`. The file starts with no rows, so the robot shoots from one position until the table is tuned. The turret still aims with `tx`; only the distance lookup is skipped.
+
 **Helper class `ShotParams`** lives inside `ShotTable`. It has two fields, `rpm` and `hood`, and a constructor that sets both. Make it a **`public static`** class, so `ShootingCommandsFactory` and the tuning tools can read `rpm` and `hood`. A `private` inner class can only be used inside `ShotTable`.
 
 **Fields:**
 - `table`: a `TreeMap` from `ty` (Double) to `ShotParams`. A `TreeMap` keeps its keys sorted, which the lookup needs.
+- `singleShot`: true/false. Whether the table is just the one `SINGLE_SHOT` row.
 
 **Constructor `ShotTable(String jsonText)`** takes the **text** of the JSON file. Taking text, not a file name, means it can be tested with any JSON written right in a test. Steps:
 1. Read the text with Android's built-in JSON classes (`JSONObject` and `JSONArray`, in `org.json`). No extra library is needed.
 2. For each item in `rows`, `put` its `ty` into `table` with a new `ShotParams` of its `rpm` and `hood`.
-3. If the text is broken or `rows` is empty, **don't crash**. A crash at init would stop the whole robot, including driving. Instead, put one safe row in the table (`MIN_LAUNCH_RPM` and `HOOD_HOME` at `ty` 0) and remember that loading failed.
+3. If the text is broken, a row is missing a number, or `rows` is empty, **don't crash**. A crash at init would stop the whole robot, including driving. Instead, clear the table and put in one row: `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` at `ty` 0. Set `singleShot` to true. The table is never empty, so the lookup always has an answer.
 
-**Method `isLoadedOk()`** returns false if loading failed, so `Robot` can warn about it.
+**Method `isSingleShot()`** returns `singleShot`, so `Robot` can show which mode it's in.
 
-**Static method `fromAsset(HardwareMap hardwareMap)`** opens `shot_table.json` from the app's assets (through `hardwareMap.appContext`), reads the whole file into a String, and returns `new ShotTable(text)`. If the file can't be opened, it passes empty text, which triggers the safe fallback.
+**Method `size()`** returns how many rows the table has.
+
+**Static method `fromAsset(HardwareMap hardwareMap)`** opens `shot_table.json` from the app's assets (through `hardwareMap.appContext`), reads the whole file into a String, and returns `new ShotTable(text)`. If the file can't be opened, it passes empty text, which gives the single shot.
 
 **Method `getMinRpms()`** returns the lowest `rpm` in the table. Use it to check `MIN_LAUNCH_RPM` matches.
 
@@ -1145,12 +1151,12 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
    - rpm = low rpm + `fraction` × (high rpm − low rpm)
    - hood = low hood + `fraction` × (high hood − low hood)
 
-*Example:* the table has `ty` 10 → 2800 RPM and `ty` 6 → 3200 RPM. At `ty` 8 you're halfway, so the RPM is 3000.
+*Example:* the table has `ty` 10 → 2800 RPM and `ty` 6 → 3200 RPM. At `ty` 8 you're halfway, so the RPM is 3000. With one row, every `ty` is clamped to that row, so it always gives the single shot.
 
 **Check your work:**
-1. Create `shot_table.json` with the made-up rows above.
-2. In a test OpMode, load it with `fromAsset` and print `isLoadedOk()`, plus `fetchShotParams` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
-3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts, `isLoadedOk()` is false, and the warning shows.
+1. With the file's `rows` empty, check `isSingleShot()` is true and every `ty` gives `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD`.
+2. Put the made-up rows above in the file. Check `fetchShotParams` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
+3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts and shows "SINGLE SHOT".
 
 <a name="shot-tuner"></a>
 #### Filling the table: the shot tuner
@@ -1244,7 +1250,7 @@ Every command in the home tree is a **set-state** command, so it puts each part 
 - **In `init`**, steps:
   1. Create the Limelight **once**.
   2. Create the turret, passing it the Limelight.
-  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. If `isLoadedOk()` is false, show a clear telemetry warning, like "SHOT TABLE FAILED TO LOAD".
+  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. Show on telemetry which mode it's in: "SINGLE SHOT" if `isSingleShot()` is true (no rows, or the file is missing or broken), otherwise the number of rows.
   4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue. `ALLIANCE_COLOR` must already be set by the OpMode (see "Red and blue OpModes" below).
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):

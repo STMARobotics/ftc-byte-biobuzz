@@ -78,6 +78,14 @@ public class Constants {
 // TUNE
     public static final double FLYWHEEL_NOMINAL_VOLTAGE = 12.0;
 
+// Shot table
+//    The rows are in TeamCode/src/main/assets/shot_table.json (pasted from the Shot Table Tuner).
+//    If that file is missing, empty or broken, every ty uses this one shot instead.
+// TUNE
+    public static final double SINGLE_SHOT_RPM = 2000;
+// TUNE
+    public static final double SINGLE_SHOT_HOOD = 0.0;
+
 // Turret
 // TODO: 11/30/26 This needs to be tuned motor ticks per rev times how many motor turns per turret turn then divide this by 360
 // TUNE

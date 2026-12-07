@@ -277,6 +277,8 @@ Change **one thing at a time**, and only a little:
 4. Commit, rebuild and deploy.
 5. Set `MIN_LAUNCH_RPM` to the **lowest RPM in the table** (`ShotTable.getMinRpms()`).
 
+**Only one shooting spot?** Leave `"rows": []` empty and set `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` in `Constants.java` instead. Every shot then uses those two numbers.
+
 ### Troubleshooting
 
 | Problem | Check |

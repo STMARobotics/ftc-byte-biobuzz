@@ -54,7 +54,9 @@ on the robot that the shoot and home sequences still run all the way through.
 - T10 Turret: code done (2026-12-06). Next on the robot: T11 Turret Calibration (ticks per degree, limits,
   preset signs, KP). If `tx` turns out negative when the target is right, flip the sign in
   `Turret.updateTrackingTarget()`.
-- Next code: T12 Shot table.
+- T12 Shot table: code done (2026-12-06). Loads `assets/shot_table.json` (starts with no rows). Empty, missing or
+  broken file = one shooting position from `SINGLE_SHOT_RPM` / `SINGLE_SHOT_HOOD`. `isLoadedOk()` became `isSingleShot()`.
+- Next code: T14 ShootingCommandsFactory, then T13 Bindings, then T15 wiring.
 - Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 
 ## 7. Open decisions (see `shooter_task_list.md`)
