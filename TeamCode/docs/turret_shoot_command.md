@@ -1271,7 +1271,7 @@ Every command in the home tree is a **set-state** command, so it puts each part 
 - **In `init`**, steps:
   1. Create the Limelight **once**.
   2. Create the turret, passing it the Limelight.
-  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. Show on telemetry which mode it's in: "SINGLE SHOT" if `isSingleShot()` is true (no rows, or the file is missing or broken), otherwise the number of rows.
+  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. Add one line to the Driver Station **log** (`telemetry.log()`, which stays on screen) with the alliance, its pipeline, and the shot table's mode: "SINGLE SHOT" if `isSingleShot()` is true (no rows, or the file is missing or broken), otherwise the number of rows.
   4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue. `ALLIANCE_COLOR` must already be set by the OpMode (see "Red and blue OpModes" below).
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):
@@ -1294,7 +1294,7 @@ Every command in the home tree is a **set-state** command, so it puts each part 
 - **Pair each auto with its TeleOp.** The existing auto already uses `preselectTeleOp` in its `@Autonomous` annotation. Set Red Auto to preselect Red TeleOp, and Blue Auto to preselect Blue TeleOp, so the drive team can't pick the wrong one after auto.
 - **Auto paths may need mirroring.** If the red and blue autos drive mirrored paths, any turret angles in them (for `turnToCommand`) may need mirroring too.
 
-**The shared TeleOp and auto OpModes** (today's `Opmode/IvyManualOpMode.java` and `Opmode/IvyAutoOpMode.java`)
+**The shared TeleOp and auto OpModes** (`opmodes/IvyManualOpMode.java` and `opmodes/IvyAutoOpMode.java`, both `abstract`)
 - Inside the main loop, every time through:
   1. Call `Bindings.update()` (TeleOp). Without it, the trigger and dpad are never noticed.
   2. Call `Scheduler.execute()`.

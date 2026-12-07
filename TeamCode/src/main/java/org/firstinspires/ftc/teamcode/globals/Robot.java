@@ -70,6 +70,13 @@ public class Robot {
         // From assets/shot_table.json. Missing, empty or broken file = one shooting position.
         this.shotTable = ShotTable.fromAsset(hwMap);
 
+        // One status line in the Driver Station log. The log stays on screen, so it's only added once.
+        boolean red = Constants.ALLIANCE_COLOR == Constants.AllianceColor.RED;
+        telemetry.log().add("%s alliance (pipeline %d) · shot table: %s",
+                red ? "Red" : "Blue",
+                red ? Constants.RED_PIPELINE : Constants.BLUE_PIPELINE,
+                shotTable.isSingleShot() ? "SINGLE SHOT" : shotTable.size() + " rows");
+
         if (Constants.OP_MODE_TYPE == Constants.OpModeType.TELEOP) {
             bindCommands();
         }
