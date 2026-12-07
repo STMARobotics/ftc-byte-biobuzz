@@ -405,13 +405,13 @@ The code and a starting file with no rows (single shot). Filling in the real num
 
 This can be **written** as soon as T03 is done, because the skeletons compile. It can only be **tested** once the subsystems work.
 
-- [ ] Make `Robot`'s parts reachable from the factory (public fields or getters)
-- [ ] `readyToFire()`
-- [ ] `aimShotCommand()`
-- [ ] `createFeedBallsCommand()`
-- [ ] `shootCommand()`
-- [ ] `homeCommand()`
-- [ ] `autoShootCommand(double seconds)`
+- [X] Make `Robot`'s parts reachable from the factory (public fields or getters)
+- [X] `readyToFire()`
+- [X] `aimShotCommand()`
+- [X] `createFeedBallsCommand()`
+- [X] `shootCommand()`
+- [X] `homeCommand()`
+- [X] `autoShootCommand(double seconds)`
 
 **Done when:**
 - [ ] The Task 9 checks pass

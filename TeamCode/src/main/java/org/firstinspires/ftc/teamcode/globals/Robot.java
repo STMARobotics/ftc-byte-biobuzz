@@ -64,6 +64,8 @@ public class Robot {
         this.shooter = new Shooter(hwMap);
         this.turret = new Turret(hwMap, limelight);
         this.hood = new Hood(hwMap);
+        // From assets/shot_table.json. Missing, empty or broken file = one shooting position.
+        this.shotTable = ShotTable.fromAsset(hwMap);
 
         if (Constants.OP_MODE_TYPE == Constants.OpModeType.TELEOP) {
             bindCommands();

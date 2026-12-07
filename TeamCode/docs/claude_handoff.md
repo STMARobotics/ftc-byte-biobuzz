@@ -56,7 +56,9 @@ on the robot that the shoot and home sequences still run all the way through.
   `Turret.updateTrackingTarget()`.
 - T12 Shot table: code done (2026-12-06). Loads `assets/shot_table.json` (starts with no rows). Empty, missing or
   broken file = one shooting position from `SINGLE_SHOT_RPM` / `SINGLE_SHOT_HOOD`. `isLoadedOk()` became `isSingleShot()`.
-- Next code: T14 ShootingCommandsFactory, then T13 Bindings, then T15 wiring.
+- T14 ShootingCommandsFactory: code done (2026-12-06). `Robot.init` now loads the shot table (pulled forward from T15,
+  because `aimShotCommand` needs it). Test it with T13's trigger binding.
+- Next code: T13 Bindings, then T15 wiring (SINGLE SHOT / row count on telemetry, Red/Blue OpModes).
 - Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 
 ## 7. Open decisions (see `shooter_task_list.md`)
