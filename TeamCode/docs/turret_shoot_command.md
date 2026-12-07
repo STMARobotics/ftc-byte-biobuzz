@@ -877,6 +877,8 @@ The camera setup itself (pipelines, tag ID filters, crosshair) is in `limelight_
 - `hasTy`: true/false, starts as false. Whether `filteredTy` holds a real value yet.
 - `sinceSeen`: a timer that restarts every time the tag is seen
 
+**Constructor:** after starting the camera, call `pipelineSwitcher` with our alliance's pipeline (`RED_PIPELINE` if `ALLIANCE_COLOR` is red, otherwise `BLUE_PIPELINE`). That way the camera and `expectedPipeline` agree from the very first loop. If they didn't, every frame would be thrown out as "old pipeline".
+
 **Method `pipelineSwitcher(int pipeline)`** (already exists). Add two things:
 1. Save `pipeline` into `expectedPipeline`.
 2. Set `hasTarget` to false and `tagId` to -1. Anything seen so far was from the old pipeline.

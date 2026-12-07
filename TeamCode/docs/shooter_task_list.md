@@ -285,15 +285,16 @@ The crosshair step needs the turret working, so it's done in T11.
 **Files:** `subsystems/Limelight.java`
 **Read:** [Task 4](turret_shoot_command.md#task-4), [Key idea 2.5](turret_shoot_command.md#key-ideas-aiming), [Appendix A.8](turret_shoot_command.md#a8), [Issue 4](potential_issues.md#issue-4)
 
-- [ ] Fields for the chosen tag (`hasTarget`, `tagId`, `tx`, `ty`, `area`, `frameTime`) and the smoothing
-- [ ] `pipelineSwitcher` saves `expectedPipeline` and clears the target
-- [ ] `periodic()`:
-  - [ ] ignores bad results and results from the old pipeline
-  - [ ] skips repeated frames
-  - [ ] picks the closest tag, and sticks with it
-  - [ ] smooths `ty`
-  - [ ] adds telemetry
-- [ ] Simple getters
+- [X] Fields for the chosen tag (`hasTarget`, `tagId`, `tx`, `ty`, `area`, `frameTime`) and the smoothing
+- [X] Constructor switches to our alliance's pipeline
+- [X] `pipelineSwitcher` saves `expectedPipeline` and clears the target
+- [X] `periodic()`:
+  - [X] ignores bad results and results from the old pipeline
+  - [X] skips repeated frames
+  - [X] picks the closest tag, and sticks with it
+  - [X] smooths `ty`
+  - [X] adds telemetry
+- [X] Simple getters
 
 **Done when:**
 - [ ] The Task 4 checks pass

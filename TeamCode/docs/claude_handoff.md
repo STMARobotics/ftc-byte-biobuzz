@@ -49,7 +49,9 @@ their subsystem, but the code doesn't yet: `Gate.openCommand()/closeCommand()` a
 on the robot that the shoot and home sequences still run all the way through.
 
 ## 6. Next features
-- T08 Limelight, then T10 Turret (both still stubs).
+- T08 Limelight: code done (2026-12-06). Waiting on T05 camera setup for the Task 4 robot checks.
+  `getTargetOffset()` is kept only so `Turret.java` builds; it returns `ty`, not `tx`. Remove it in T10.
+- T10 Turret (still a stub).
 - Flywheel Tuning: add a closed-loop "hold RPM" mode for tuning `FLYWHEEL_KP` (after 1a is checked on the robot).
 
 ## 7. Open decisions (see `shooter_task_list.md`)
