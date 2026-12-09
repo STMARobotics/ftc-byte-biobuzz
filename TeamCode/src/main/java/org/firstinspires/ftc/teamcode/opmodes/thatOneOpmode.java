@@ -52,7 +52,7 @@ public class ThatOneOpMode extends LinearOpMode {
                 lastB = gamepad1.b;
 
                 flywheel.setPower(-1);
-                intake.setPower(-1);
+                intake.setPower(-.75);
 
 
                 // Speed: encoder ticks per second -> RPM.
