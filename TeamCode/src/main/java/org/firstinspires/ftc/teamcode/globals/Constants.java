@@ -45,9 +45,9 @@ public class Constants {
 
 //   kicker constants
 // TUNE
-    public static final int KICKER_ON_FLOOR = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
+    public static final double KICKER_ON_FLOOR = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
     // TUNE
-    public static final int KICKER_STORED = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
+    public static final double KICKER_STORED = 0; //DO NOT RUN THIS THE NUMBER IS COMPLETLY MADE UP
 
 // Flywheel Constants
 // TODO: 11/30/26 need to find the actual ticks
@@ -78,32 +78,45 @@ public class Constants {
 // TUNE
     public static final double FLYWHEEL_NOMINAL_VOLTAGE = 12.0;
 
+// Shot table
+//    The rows are in TeamCode/src/main/assets/shot_table.json (pasted from the Shot Table Tuner).
+//    If that file is missing, empty or broken, every ty uses this one shot instead.
+// TUNE
+    public static final double SINGLE_SHOT_RPM = 2000;
+// TUNE
+    public static final double SINGLE_SHOT_HOOD = 0.0;
+
 // Turret
 // TODO: 11/30/26 This needs to be tuned motor ticks per rev times how many motor turns per turret turn then divide this by 360
 // TUNE
-    public static final int TURRET_TICKS_PER_DEG = 100;
-    public static final double TURRET_MIN_DEG = -135;
-    public static final double TURRET_MAX_DEG = 225;
+    // A double, not an int: ticks ÷ an int would drop the decimals and the angle would jump.
+    public static final double TURRET_TICKS_PER_DEG = 100;
+    // 0° = home = the turret facing the BACK of the robot. The hard stops are just past ±150°,
+    // so the turret can't reach the 60° straight ahead of the robot (from 150° round to -150°).
+    public static final double TURRET_MIN_DEG = -150;
+    public static final double TURRET_MAX_DEG = 150;
     // TUNE
     public static final double TURRET_MAX_POWER = .3;
     // TUNE
-    public static final double TURRET_KP = 0.00;// made up num
+    // Starting value: 10° off gives 0.1 power. Tune it with Turret Calibration (T11).
+    public static final double TURRET_KP = 0.01;
     // TUNE
     public static final double TURRET_KD = 0.000;// made up num
-    public static final double TURRET_KL = 0.00;
+    // Integral gain. Usually stays 0.
+    public static final double TURRET_KI = 0.00;
     // TUNE
     public static final double TURRET_AIM_TOLERANCE_DEG = 1.5;
     // TUNE
     public static final double LOST_TIMEOUT_S = .25;
-    public static final double TURRET_PRESET_FRONT_DEG = 0;
-    public static final double TURRET_PRESET_BACK_DEG = 180;
+    // No front preset: straight ahead is out of the turret's reach.
+    public static final double TURRET_PRESET_BACK_DEG = 0;
     public static final double TURRET_PRESET_LEFT_DEG = -90;
     public static final double TURRET_PRESET_RIGHT_DEG = 90;
     public static final double TURRET_MANUAL_DEG_PER_S = 60;
     public static final int TURRET_HOME =  0;//made up num
 
 // hood
-    public static final int HOOD_HOME = 0;//made up num,
+    public static final double HOOD_HOME = 0;//made up num,
     public static final double HOOD_MIN = 0;
     // TODO: 11/30/26 Need to determine what this is for the hood
     // TUNE
@@ -121,6 +134,31 @@ public class Constants {
     // TUNE
     public static final long GATE_SINGLE_SHOT_MS = 300;
 
+
+// Auto (shoot, then park: left, forward, left). All distances and times are made up. TUNE
+//    The turret turns here first, so the goal is in the camera's view (0 = facing the back).
+// TUNE
+    public static final double AUTO_TURRET_START_DEG = 0;
+//    How long to shoot before parking.
+// TUNE
+    public static final double AUTO_SHOOT_SECONDS = 5;
+//    true: park with Pedro Pathing and the OTOS (distances in inches).
+//    false: park on timers (seconds at AUTO_TIMED_POWER), like the old drive-forward auto.
+    public static final boolean AUTO_USE_PEDRO = true;
+// TUNE
+    public static final double AUTO_LEFT_1_IN = 12;
+// TUNE
+    public static final double AUTO_FORWARD_IN = 24;
+// TUNE
+    public static final double AUTO_LEFT_2_IN = 12;
+// TUNE
+    public static final double AUTO_TIMED_POWER = 0.5;
+// TUNE
+    public static final double AUTO_LEFT_1_S = 0.5;
+// TUNE
+    public static final double AUTO_FORWARD_S = 1.0;
+// TUNE
+    public static final double AUTO_LEFT_2_S = 0.5;
 
     // Intake
     public static final double INTAKE_SPEED = 0.7;

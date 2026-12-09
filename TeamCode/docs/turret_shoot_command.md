@@ -4,9 +4,9 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 
 <a name="what-it-does"></a>
 **What it does:**
-- **While the operator holds the right trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
+- **While the driver holds the left trigger**, the robot spins up the flywheel and the turret looks for the target with the Limelight. Once it sees the target, it locks on and sets flywheel speed and hood angle from a lookup table. When everything is ready, it opens the gate. The gate stays open, so the balls shoot one after another.
 - **When the trigger is released**, the gate closes, the flywheel drops to idle, and the hood and turret go home.
-- **The operator's dpad** turns the turret to face forward, backward, left or right (relative to the robot), so the target comes into the camera's view. The turret doesn't search on its own.
+- **The driver's dpad** (down, left, right) turns the turret to face backward, left or right (relative to the robot), so the target comes into the camera's view. The turret can't face straight forward (see `TURRET_MAX_DEG`). It doesn't search on its own.
 - **In autonomous**, the same commands are scheduled by the auto routine instead of a button.
 
 ---
@@ -37,7 +37,7 @@ Design for the turret shooter's commands, fitted to the current code in `STMARob
 - **`Robot` only creates the parts and binds buttons.** No command logic goes there.
 - **No SolversLib.** Motors and servos use the FTC SDK's classes, and PID control uses Pedro Pathing's `PIDController`. See [Hardware classes](#hardware-classes).
 - **Naming rule:** a method that **does** something right now is a verb, like `open()`. A method that **returns a command** to do it later ends in `Command`, like `openCommand()`.
-- Shooting is on the **operator** right trigger, because the driver right trigger already controls drive speed.
+- **Everything is on the driver's gamepad for now** (one controller). Shooting is on the driver's **left** trigger, because the right trigger already controls drive speed. The full control list is in [Task 10](#task-10).
 
 Problems in the current code, and how to fix them, are in a separate doc: `potential_issues.md`. Setting up the Limelight camera itself (pipelines, tag filters, crosshair) is covered in `limelight_setup.md`. How to use the tuning OpModes is in `tuning_guide.md`. **Appendix A** has example code for the patterns used here, **Appendix B** walks through what happens loop by loop, and **Appendix C** is a prompt for generating the shot tuner with AI.
 
@@ -96,7 +96,7 @@ Cancelling `shoot` should stop every command inside it, and `turret.trackCommand
 <a name="key-ideas-aiming"></a>
 ### 2.5 How the turret aims
 
-- **When tracking starts, the turret stays where it is.** If the target is already in view, it locks on straight away. If not, it waits. The operator uses the dpad to turn it toward the target, or in auto the routine turns it first.
+- **When tracking starts, the turret stays where it is.** If the target is already in view, it locks on straight away. If not, it waits. The driver uses the dpad to turn it toward the target, or in auto the routine turns it first.
 - **Each camera frame is used only once.** The camera updates at a different rate than the robot loop, so the same `tx` reading can show up for two or three loops. Each Limelight result has a **timestamp**. The turret remembers the timestamp of the last frame it used and ignores repeats. Without this, it would add the same `tx` two or three times and overshoot.
 - **If the target disappears, the turret stays at its last aim.** That's where the target most likely still is. If the target was only blocked for a moment, the turret is already pointing at it when it comes back.
 - **If the camera sees more than one tag, it uses the closest one.** Each alliance has its own Limelight pipeline, which only reports that alliance's tags (see `limelight_setup.md`). If more than one of those is in view, the Limelight class picks the closest, meaning the one that looks **biggest** in the image. Once it has picked a tag, it **sticks with it** while it's in view, unless another tag looks clearly bigger (`TAG_SWITCH_AREA_RATIO`). That stops the turret flicking between two tags that are about the same distance away.
@@ -137,7 +137,7 @@ How it maps to the shooting steps:
 | Step | What happens | Where |
 |---|---|---|
 | 1. Start flywheel at minimum speed | Flywheel target = `MIN_LAUNCH_RPM` | `shooter.spinUpCommand()` |
-| 2. Find the target | Turret goes to `TRACK` and looks where it's pointing. The operator can turn it with the dpad. | `turret.trackCommand()` + turret periodic |
+| 2. Find the target | Turret goes to `TRACK` and looks where it's pointing. The driver can turn it with the dpad. | `turret.trackCommand()` + turret periodic |
 | 3. Lock on | Turret follows `tx` from each new frame; `isLocked()` becomes true | turret periodic |
 | 4. Set flywheel speed for the distance | Flywheel target = table speed | `aimShotCommand` |
 | 5. Set hood for the distance | Hood moves to the table position | `aimShotCommand` |
@@ -168,7 +168,7 @@ The gate closes **first**, so no ball feeds while things move. Then the flywheel
 <a name="auto"></a>
 ### 3.3 Auto
 
-In auto there's no trigger or operator, so the routine does two things the operator would do:
+In auto there's no trigger or driver, so the routine does two things the driver would do:
 
 1. **Turns the turret toward where the target will be** before shooting, with `turret.turnToCommand(angle)`. The robot's position on the path is known, so the angle is too.
 2. **Limits how long it shoots**, with `autoShootCommand(seconds)`:
@@ -286,11 +286,10 @@ classDiagram
     class Bindings {
         <<static>>
         +update()$
-        +getOperatorRightTriggerButton()$ Button
-        +getOperatorDpadUp()$ Button
-        +getOperatorDpadDown()$ Button
-        +getOperatorDpadLeft()$ Button
-        +getOperatorDpadRight()$ Button
+        +getDriverLeftTriggerButton()$ Button
+        +getDriverDpadDown()$ Button
+        +getDriverDpadLeft()$ Button
+        +getDriverDpadRight()$ Button
     }
 
     class ShootingCommandsFactory {
@@ -345,7 +344,9 @@ classDiagram
         +atTarget() boolean
         +isLocked() boolean
         +isAimed() boolean
+        +isInRange() boolean
         +wrap(deg) double
+        +limit(deg) double
         -updateTrackingTarget()
         +trackCommand() Command
         +turnToCommand(deg) Command
@@ -403,10 +404,11 @@ classDiagram
 
     class ShotTable {
         -TreeMap table
-        -boolean loadedOk
+        -boolean singleShot
         +ShotTable(jsonText)
         +fromAsset(HardwareMap)$ ShotTable
-        +isLoadedOk() boolean
+        +isSingleShot() boolean
+        +size() int
         +getMinRpms() double
         +fetchShotParams(ty) ShotParams
     }
@@ -540,7 +542,7 @@ stateDiagram-v2
     }
 ```
 
-`Locked` and `NotLocked` aren't a separate field. They're what `isLocked()` answers. In every mode, the periodic drives the motor toward `targetDeg` and enforces the -135° to 225° limits.
+`Locked` and `NotLocked` aren't a separate field. They're what `isLocked()` answers. In every mode, the periodic drives the motor toward `targetDeg` and enforces the -150° to 150° limits.
 
 ### 5.2 The robot as a whole while shooting
 
@@ -575,7 +577,7 @@ stateDiagram-v2
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Op as Operator
+    actor Op as Driver
     participant Bnd as Bindings / Button
     participant Sch as Ivy Scheduler
     participant Gate
@@ -623,7 +625,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Op as Operator
+    actor Op as Driver
     participant Tur as Turret
     participant LL as Limelight
 
@@ -642,7 +644,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Op as Operator
+    actor Op as Driver
     participant Bnd as Bindings / Button
     participant Sch as Ivy Scheduler
     participant Shoot as shoot (group)
@@ -702,10 +704,7 @@ Writing the Java is up to you, but **Appendix A** shows example code for each ne
 - Any scheduled command can be stopped with `.cancel()`.
 - The **Scheduler** runs every scheduled command once per loop when you call `Scheduler.execute()`.
 
-**Instant commands that need a requirement:** if `instant(...)` doesn't let you add `.requiring(...)`, use `Command.build()` instead (see Appendix A.2):
-- Put the action in **start**.
-- Make **done** always return true, so it finishes right away.
-- Add `.requiring(this)`.
+**Instant commands that need a requirement:** add `.requiring(this)` right after `instant(...)`, like `instant(this::open).requiring(this)`. The intake commands already work this way. Building the same thing with `Command.build()` also works (see Appendix A.2): put the action in **start**, make **done** always return true, and add `.requiring(this)`.
 
 ---
 
@@ -759,16 +758,15 @@ Add these named numbers. Most need to be measured or tuned on the real robot. Pu
 
 | Constant | What it means | Starting value / how to find it |
 |---|---|---|
-| `TURRET_TICKS_PER_DEG` | Encoder ticks for one degree of turret rotation | (motor ticks per rev × how many motor turns per turret turn) ÷ 360. Check it with the calibration OpMode (Task 7). |
-| `TURRET_MIN_DEG` | Lowest safe angle | -135 |
-| `TURRET_MAX_DEG` | Highest safe angle | 225. The turret can't pass the angle between -135 and 225 (behind, on a diagonal). It was put there on purpose: it's a direction we rarely shoot from, while straight back (180) and the sides (±90) get room to adjust either way. Every direction can still be reached. The only cost is that a target just past the gap means a long swing the other way round. |
+| `TURRET_TICKS_PER_DEG` | Encoder ticks for one degree of turret rotation. A `double`, not an `int`. | (motor ticks per rev × how many motor turns per turret turn) ÷ 360. Check it with the calibration OpMode (Task 7). |
+| `TURRET_MIN_DEG` | Lowest safe angle | -150 |
+| `TURRET_MAX_DEG` | Highest safe angle | 150. **0° is home, with the turret facing the back of the robot.** The hard stops are just past -150° and 150°, so the turret covers 300°, not a full circle. It **can't reach the 60° straight ahead of the robot** (from 150° round to -150°). If the target is there, the turret waits at the nearest limit, shows OUT OF RANGE, and won't shoot until the driver turns the robot. |
 | `TURRET_HOME` | Home angle | 0. Mark the home position on the robot. |
 | `TURRET_MAX_POWER` | Most power the turret may use | Already exists (0.6). Start at 0.3 while testing. |
-| `TURRET_KP`, `TURRET_KL`, `TURRET_KD` | Turret PID gains (`KL` is the integral gain) | Raise `KP` until the turret reaches a target quickly. Add a little `KD` if it overshoots. Leave `KL` at 0 unless the turret stops just short of its target. |
+| `TURRET_KP`, `TURRET_KI`, `TURRET_KD` | Turret PID gains (`KI` is the integral gain) | Start `KP` at 0.01 and raise it until the turret reaches a target quickly. Add a little `KD` if it overshoots. Leave `KI` at 0 unless the turret stops just short of its target. |
 | `TURRET_AIM_TOLERANCE_DEG` | How close counts as "aimed" | Start at 1.5. Make it bigger if the turret never says it's aimed, and smaller if shots miss to the side. |
 | `LOST_TIMEOUT_S` | How long after the last frame with the target the turret still counts as locked | 0.25. Raise it if the lock flickers. |
-| `TURRET_PRESET_FRONT_DEG` | Dpad up: face the front of the robot | 0 |
-| `TURRET_PRESET_BACK_DEG` | Dpad down: face the back | 180 |
+| `TURRET_PRESET_BACK_DEG` | Dpad down: face the back (home) | 0. There's no front preset: straight ahead is out of reach. |
 | `TURRET_PRESET_LEFT_DEG`, `TURRET_PRESET_RIGHT_DEG` | Dpad left / right: face each side | 90 and -90. Check which way is positive with the calibration OpMode (Task 7), and swap them if needed. |
 | `TURRET_MANUAL_DEG_PER_S` | How fast the stick turns the turret in the calibration OpMode | 60 |
 
@@ -811,11 +809,11 @@ The gate opens to let balls up into the flywheel and closes to hold them back.
 
 **Method `isOpen()`** returns `open`.
 
-**Method `openCommand()`** returns `instant(this::open)`: a command that opens the gate and finishes right away.
+**Method `openCommand()`** returns `instant(this::open).requiring(this)`: a command that opens the gate and finishes right away.
 
-**Method `closeCommand()`** returns `instant(this::close)`.
+**Method `closeCommand()`** returns `instant(this::close).requiring(this)`.
 
-These two commands don't declare a requirement, because Ivy's `instant(...)` doesn't take one. That's fine for the gate: only `shoot` and `home` use these commands, and the trigger cancels one before scheduling the other.
+Both commands require the gate, so two commands can never move the gate at the same time.
 
 **Method `periodic()`** returns a command with **no** requirements. Every loop it adds whether the gate is open to telemetry.
 
@@ -879,6 +877,8 @@ The camera setup itself (pipelines, tag ID filters, crosshair) is in `limelight_
 - `filteredTy`: the smoothed `ty`
 - `hasTy`: true/false, starts as false. Whether `filteredTy` holds a real value yet.
 - `sinceSeen`: a timer that restarts every time the tag is seen
+
+**Constructor:** after starting the camera, call `pipelineSwitcher` with our alliance's pipeline (`RED_PIPELINE` if `ALLIANCE_COLOR` is red, otherwise `BLUE_PIPELINE`). That way the camera and `expectedPipeline` agree from the very first loop. If they didn't, every frame would be thrown out as "old pipeline".
 
 **Method `pipelineSwitcher(int pipeline)`** (already exists). Add two things:
 1. Save `pipeline` into `expectedPipeline`.
@@ -975,7 +975,8 @@ The turret has two modes, `HOLD` and `TRACK`, and a target angle. Commands chang
 
 **Fields:**
 - the turret motor, a `DcMotorEx` (replaces the SolversLib `MotorEx`)
-- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, `TURRET_KL` and `TURRET_KD` (replaces the SolversLib one)
+- `inRange`: true/false, starts as true. False when the target is in the gap the turret can't reach.
+- `pid`: a Pedro Pathing `PIDController`, made with `TURRET_KP`, `TURRET_KI` and `TURRET_KD` (replaces the SolversLib one)
 - `limelight`: passed into the constructor
 - `mode`: starts as `HOLD`
 - `targetDeg`: set in the constructor
@@ -998,20 +999,22 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 
 **Method `getAngleDeg()`** returns the motor's `getCurrentPosition()` ÷ `TURRET_TICKS_PER_DEG`.
 
-**Method `wrap(double deg)`** returns a double. It makes any angle fit inside the safe range. The range -135 to 225 is exactly 360°, so every direction has one legal angle. Steps:
-1. While `deg` is less than `TURRET_MIN_DEG`, add 360.
-2. While `deg` is greater than or equal to `TURRET_MAX_DEG`, subtract 360.
+**Method `wrap(double deg)`** returns a double. It turns any angle into the same direction between -180 and 180. Steps:
+1. While `deg` is -180 or less, add 360.
+2. While `deg` is more than 180, subtract 360.
 3. Return `deg`.
 
-*Example:* 250 becomes -110 (same direction, inside the limits). -200 becomes 160.
+*Example:* 250 becomes -110 (same direction). -200 becomes 160.
+
+**Method `limit(double deg)`** returns `deg` kept between `TURRET_MIN_DEG` and `TURRET_MAX_DEG` (-150 to 150). The turret covers only 300°, so `wrap` alone isn't enough: a direction like 170° is real but out of reach. `limit` turns it into 150°, the closest the turret can get.
 
 **Methods that change what the turret is doing:**
-- **`setTargetAngle(double deg)`**: set `mode` to `HOLD` and `targetDeg` to `wrap(deg)`.
-- **`hold()`**: set `mode` to `HOLD` and `targetDeg` to the current angle. The turret stays where it is.
-- **`startTracking()`**: set `mode` to `TRACK` and `seenTarget` to false. **Don't change `targetDeg`**: the turret stays where it is and looks there first.
+- **`setTargetAngle(double deg)`**: set `mode` to `HOLD`, `targetDeg` to `limit(wrap(deg))`, and `inRange` to true.
+- **`hold()`**: set `mode` to `HOLD`, `targetDeg` to the current angle, and `inRange` to true. The turret stays where it is.
+- **`startTracking()`**: set `mode` to `TRACK`, `seenTarget` to false, and `inRange` to true. **Don't change `targetDeg`**: the turret stays where it is and looks there first.
 - **`usePreset(double deg)`**: called by the dpad.
   - If `mode` is `TRACK` and the turret is **locked**, do nothing. It's already on the target.
-  - If `mode` is `TRACK` and **not** locked, set `targetDeg` to `wrap(deg)` and stay in `TRACK`, so it looks there.
+  - If `mode` is `TRACK` and **not** locked, set `targetDeg` to `limit(wrap(deg))` and stay in `TRACK`, so it looks there.
   - If `mode` is `HOLD`, call `setTargetAngle(deg)`, so it turns there now, ready for the next shot.
 
 **Question methods:**
@@ -1019,7 +1022,8 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
 - **`getTargetDeg()`** returns `targetDeg`.
 - **`atTarget()`** returns true if the difference between `getAngleDeg()` and `targetDeg` (always positive) is less than `TURRET_AIM_TOLERANCE_DEG`.
 - **`isLocked()`** returns true if **all three**: `mode` is `TRACK`, `seenTarget` is true, and `sinceSeen` shows less than `LOST_TIMEOUT_S`.
-- **`isAimed()`** returns true if `isLocked()` **and** `atTarget()`. This is the turret's "ready to shoot" answer.
+- **`isInRange()`** returns `inRange`: false when the target is in the gap straight ahead that the turret can't reach.
+- **`isAimed()`** returns true if `isLocked()` **and** `isInRange()` **and** `atTarget()`. This is the turret's "ready to shoot" answer. Without `isInRange()`, the turret would reach the limit, count as "at target", and shoot the wrong way.
 
 **Commands** (Appendix A.2 and A.3 show examples of each kind):
 - **`trackCommand()`** is a **while-running** command built with `Command.build()`:
@@ -1041,7 +1045,9 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
    1. *Local variables:* `seesTarget` = the Limelight's `hasValidTarget()`, and `frameTime` = the Limelight's `getFrameTime()`.
    2. If `seesTarget` **and** `frameTime` is different from `lastFrameTime` (a new frame showing the target):
       - Save `frameTime` into `lastFrameTime`.
-      - Set `targetDeg` to `wrap(current angle + tx)`. The camera turns with the turret, so `tx` says how much further to go. *(If Task 4 showed `tx` is negative when the target is right, use **minus** here.)*
+      - *Local variable:* `wanted` = `wrap(current angle + tx)`. The camera turns with the turret, so `tx` says how much further to go. *(If Task 4 showed `tx` is negative when the target is right, use **minus** here.)*
+      - Set `inRange` to true if `wanted` is between `TURRET_MIN_DEG` and `TURRET_MAX_DEG`, otherwise false.
+      - Set `targetDeg` to `limit(wanted)`. Out of reach, the turret waits at the nearest limit.
       - Set `seenTarget` to true and restart `sinceSeen`.
    3. Otherwise, do nothing. Keep `targetDeg` as it is: the same frame was already used, or the target isn't in view, so stay at the last aim.
 2. **Drive the motor toward `targetDeg`** (the same in both modes):
@@ -1050,13 +1056,14 @@ Remove the hood servo from this class, and stop creating a `Limelight` here.
    3. Keep `power` between −`TURRET_MAX_POWER` and +`TURRET_MAX_POWER`.
    4. **Safety:** if `angle` is at or below `TURRET_MIN_DEG` and `power` is negative, set `power` to 0. If `angle` is at or above `TURRET_MAX_DEG` and `power` is positive, set `power` to 0.
    5. Set the motor power.
-3. Add `mode`, `angle`, `targetDeg` and `isLocked()` to telemetry.
+3. Add `mode`, `angle`, `targetDeg` and `isLocked()` to telemetry, and "OUT OF RANGE" when `inRange` is false.
 
 **Check your work, in this order:**
 1. Do the calibration OpMode (Task 7) first. It tests the angle and the limits.
 2. Bind a button so that pressing it schedules `trackCommand()` and releasing it cancels the same command. With the target in view, the turret should lock on and follow it as you move the robot. With the target out of view, it should stay still. When you let go, telemetry should show `HOLD`.
 3. While tracking, cover the camera for a moment. The turret should stay at its last aim and pick the target back up when you uncover it.
-4. Bind a button to `homeCommand()`. The turret should return to 0.
+4. Bind a button to `homeCommand()`. The turret should return to 0 (facing the back).
+5. Track a target, then turn the robot so the target is straight ahead. The turret should stop at the limit and show OUT OF RANGE, and `isAimed()` should stay false.
 
 ---
 
@@ -1080,14 +1087,14 @@ It reads the gamepad directly. It doesn't use `Robot`, `Bindings` or the shoot c
 6. Every loop:
    1. Work out `dt`, the seconds since the last loop.
    2. **Stick:** if gamepad1's left stick x is pushed past 0.05, call the turret's `setTargetAngle` with (`getTargetDeg()` + stick × `TURRET_MANUAL_DEG_PER_S` × `dt`). Because this goes through `setTargetAngle` and periodic, the angle limits still apply.
-   3. **Buttons** for checking the angle: A → `setTargetAngle(0)`, B → `setTargetAngle(90)`, X → `setTargetAngle(-90)`, Y → `setTargetAngle(180)`.
+   3. **Buttons** for checking the angle: A → `setTargetAngle(0)`, B → `setTargetAngle(90)`, X → `setTargetAngle(-90)`, Y → `setTargetAngle(TURRET_MAX_DEG)`.
    4. Call `Scheduler.execute()`.
    5. Show on telemetry: the turret angle in degrees, the raw encoder ticks, the target angle, whether the Limelight sees the target, and `tx`.
    6. Call `telemetry.update()`.
 
 **How to use it:**
 1. **Check ticks per degree:** press B. Measure the real angle with a protractor or a phone app. If it isn't 90°, fix `TURRET_TICKS_PER_DEG` and try again. Note which way is positive.
-2. **Check the limits:** use the stick to drive slowly toward -135° and 225°. The turret must stop at each one.
+2. **Check the limits:** use the stick to drive slowly toward -150° and 150°. The turret must stop at each one **before** it touches the hard stop.
 3. **Set the side presets:** when you pressed B (90°), did the turret turn to the robot's **left** or **right**? If left, `TURRET_PRESET_LEFT_DEG` is 90 and `TURRET_PRESET_RIGHT_DEG` is -90. If right, swap them.
 4. **Check `tx`:** point the turret at the target with the stick. `tx` should get close to 0 when the shooter is lined up with the target. If it isn't, the crosshair needs adjusting (see `limelight_setup.md`).
 
@@ -1121,19 +1128,24 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
 - The rows can be in any order. The code sorts them.
 - **If the camera's mount, tilt or crosshair height ever changes, every row is wrong** and the table must be tuned again.
 
+**One shooting position.** If `rows` is empty (`"rows": []`), or the file is missing or broken, every `ty` gives the same shot: `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` from `Constants.java`. The file starts with no rows, so the robot shoots from one position until the table is tuned. The turret still aims with `tx`; only the distance lookup is skipped.
+
 **Helper class `ShotParams`** lives inside `ShotTable`. It has two fields, `rpm` and `hood`, and a constructor that sets both. Make it a **`public static`** class, so `ShootingCommandsFactory` and the tuning tools can read `rpm` and `hood`. A `private` inner class can only be used inside `ShotTable`.
 
 **Fields:**
 - `table`: a `TreeMap` from `ty` (Double) to `ShotParams`. A `TreeMap` keeps its keys sorted, which the lookup needs.
+- `singleShot`: true/false. Whether the table is just the one `SINGLE_SHOT` row.
 
 **Constructor `ShotTable(String jsonText)`** takes the **text** of the JSON file. Taking text, not a file name, means it can be tested with any JSON written right in a test. Steps:
 1. Read the text with Android's built-in JSON classes (`JSONObject` and `JSONArray`, in `org.json`). No extra library is needed.
 2. For each item in `rows`, `put` its `ty` into `table` with a new `ShotParams` of its `rpm` and `hood`.
-3. If the text is broken or `rows` is empty, **don't crash**. A crash at init would stop the whole robot, including driving. Instead, put one safe row in the table (`MIN_LAUNCH_RPM` and `HOOD_HOME` at `ty` 0) and remember that loading failed.
+3. If the text is broken, a row is missing a number, or `rows` is empty, **don't crash**. A crash at init would stop the whole robot, including driving. Instead, clear the table and put in one row: `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` at `ty` 0. Set `singleShot` to true. The table is never empty, so the lookup always has an answer.
 
-**Method `isLoadedOk()`** returns false if loading failed, so `Robot` can warn about it.
+**Method `isSingleShot()`** returns `singleShot`, so `Robot` can show which mode it's in.
 
-**Static method `fromAsset(HardwareMap hardwareMap)`** opens `shot_table.json` from the app's assets (through `hardwareMap.appContext`), reads the whole file into a String, and returns `new ShotTable(text)`. If the file can't be opened, it passes empty text, which triggers the safe fallback.
+**Method `size()`** returns how many rows the table has.
+
+**Static method `fromAsset(HardwareMap hardwareMap)`** opens `shot_table.json` from the app's assets (through `hardwareMap.appContext`), reads the whole file into a String, and returns `new ShotTable(text)`. If the file can't be opened, it passes empty text, which gives the single shot.
 
 **Method `getMinRpms()`** returns the lowest `rpm` in the table. Use it to check `MIN_LAUNCH_RPM` matches.
 
@@ -1146,12 +1158,12 @@ Turns the Limelight's smoothed `ty` into a flywheel speed **and** a hood positio
    - rpm = low rpm + `fraction` × (high rpm − low rpm)
    - hood = low hood + `fraction` × (high hood − low hood)
 
-*Example:* the table has `ty` 10 → 2800 RPM and `ty` 6 → 3200 RPM. At `ty` 8 you're halfway, so the RPM is 3000.
+*Example:* the table has `ty` 10 → 2800 RPM and `ty` 6 → 3200 RPM. At `ty` 8 you're halfway, so the RPM is 3000. With one row, every `ty` is clamped to that row, so it always gives the single shot.
 
 **Check your work:**
-1. Create `shot_table.json` with the made-up rows above.
-2. In a test OpMode, load it with `fromAsset` and print `isLoadedOk()`, plus `fetchShotParams` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
-3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts, `isLoadedOk()` is false, and the warning shows.
+1. With the file's `rows` empty, check `isSingleShot()` is true and every `ty` gives `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD`.
+2. Put the made-up rows above in the file. Check `fetchShotParams` for a `ty` that's exactly in the table, one halfway between two rows, and one off each end.
+3. Break the file on purpose (delete a bracket), deploy, and check that the robot still starts and shows "SINGLE SHOT".
 
 <a name="shot-tuner"></a>
 #### Filling the table: the shot tuner
@@ -1237,23 +1249,37 @@ Every command in the home tree is a **set-state** command, so it puts each part 
 `Robot` only creates the parts and binds the buttons. No command logic goes here.
 
 **`controls/Bindings.java`**
-- Add `getOperatorRightTriggerButton()`. It returns a `Button` that counts as pressed when the operator's right trigger is more than 0.5. Copy the pattern of the other button methods.
-- Add buttons for the operator's four dpad directions, such as `getOperatorDpadUp()`, following the same pattern.
+- Add `getDriverLeftTriggerButton()`. It returns a `Button` that counts as pressed when the driver's left trigger is more than 0.5. Copy the pattern of the other button methods.
+- Add buttons for the driver's dpad down, left and right, such as `getDriverDpadDown()`, following the same pattern. Dpad up isn't used: there's no front preset.
+
+**The TeleOp controls** (all on the driver's gamepad, gamepad 1, for now):
+
+| Control | Does |
+|---|---|
+| Left stick | Drive and strafe |
+| Right stick X | Turn |
+| Right trigger | Speed boost (65% at rest, 100% fully pressed) |
+| Right bumper | Intake on/off |
+| Left bumper | Spit out on/off |
+| **Left trigger, hold** | Shoot: spin up, track, aim, and feed balls when ready |
+| **Left trigger, let go** | Home: close the gate, idle the flywheel, home the hood and turret |
+| Dpad down | Turret to the back (0°, home) |
+| Dpad left / right | Turret to the robot's left / right side |
 
 **`globals/Robot.java`**
 - **Fields:** add public fields for the shooter, turret, hood, Limelight, gate and shot table.
 - **In `init`**, steps:
   1. Create the Limelight **once**.
   2. Create the turret, passing it the Limelight.
-  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. If `isLoadedOk()` is false, show a clear telemetry warning, like "SHOT TABLE FAILED TO LOAD".
+  3. Create the shooter, hood and gate, and load the shot table with `ShotTable.fromAsset(...)`. Add one line to the Driver Station **log** (`telemetry.log()`, which stays on screen) with the alliance, its pipeline, and the shot table's mode: "SINGLE SHOT" if `isSingleShot()` is true (no rows, or the file is missing or broken), otherwise the number of rows.
   4. Switch the Limelight pipeline: red pipeline if `ALLIANCE_COLOR` is red, otherwise blue. `ALLIANCE_COLOR` must already be set by the OpMode (see "Red and blue OpModes" below).
   5. Schedule the `periodic()` commands for the shooter, turret and Limelight, next to `drive.periodic()`. Do this for **both** TeleOp and auto.
 - **In `bindCommands`** (TeleOp only):
   1. *Local variables:* `shoot` = `ShootingCommandsFactory.shootCommand()` and `home` = `ShootingCommandsFactory.homeCommand()`. Make each **once**, so the button cancels the same command it scheduled.
-  2. Get the operator right trigger button once.
+  2. Get the driver left trigger button once.
   3. **When pressed** (use the version that takes plain code, not a command): cancel `home`, then schedule `shoot`.
   4. **When released**: cancel `shoot`, then schedule `home`.
-  5. Bind each operator dpad direction, **when pressed**, to `turret.presetCommand(...)` with its preset angle.
+  5. Bind the driver's dpad down, left and right, **when pressed**, to `turret.presetCommand(...)` with the back, left and right preset angles.
 
 **Red and blue OpModes.** The alliance is chosen by **which OpMode the drive team picks** on the Driver Station. There's a red and a blue version of each:
 
@@ -1268,13 +1294,22 @@ Every command in the home tree is a **set-state** command, so it puts each part 
 - **Pair each auto with its TeleOp.** The existing auto already uses `preselectTeleOp` in its `@Autonomous` annotation. Set Red Auto to preselect Red TeleOp, and Blue Auto to preselect Blue TeleOp, so the drive team can't pick the wrong one after auto.
 - **Auto paths may need mirroring.** If the red and blue autos drive mirrored paths, any turret angles in them (for `turnToCommand`) may need mirroring too.
 
-**The shared TeleOp and auto OpModes** (today's `Opmode/IvyManualOpMode.java` and `Opmode/IvyAutoOpMode.java`)
+**The shared TeleOp and auto OpModes** (`opmodes/IvyManualOpMode.java` and `opmodes/IvyAutoOpMode.java`, both `abstract`)
 - Inside the main loop, every time through:
   1. Call `Bindings.update()` (TeleOp). Without it, the trigger and dpad are never noticed.
   2. Call `Scheduler.execute()`.
   3. Call `telemetry.update()`. Without it, nothing added to telemetry ever appears on the Driver Hub, and every "check telemetry" test in this guide shows nothing.
 
-**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. For example, a sequence of: drive to a spot, `turret.turnToCommand(angle)`, `autoShootCommand(3)`, drive away. Every auto should end with the turret home (section 3.5).
+**Auto routines** schedule commands from `ShootingCommandsFactory` and the subsystems directly, with no buttons. Every auto should end with the turret home (section 3.5).
+
+**The auto stub** (in the shared `IvyAutoOpMode`, so Blue Auto and Red Auto both run it, each with its own pipeline) is a `sequential` of:
+1. `turret.turnToCommand(AUTO_TURRET_START_DEG)`, so the goal is in the camera's view.
+2. `autoShootCommand(AUTO_SHOOT_SECONDS)`: shoot for that long, then put everything home.
+3. **Park:** move left, then forward, then left again.
+   - If `AUTO_USE_PEDRO` is true, it uses Pedro Pathing and the OTOS. It tells Pedro the robot is at (0, 0) facing forward, then follows three straight lines (`Paths.line`) with `drive.followCommand(path)`, `AUTO_LEFT_1_IN`, `AUTO_FORWARD_IN` and `AUTO_LEFT_2_IN` inches long. In Pedro, x is forward and y is left.
+   - If it's false, it uses timers instead: `drive.driveTimedCommand(forward, strafe, seconds)` at `AUTO_TIMED_POWER` for `AUTO_LEFT_1_S`, `AUTO_FORWARD_S` and `AUTO_LEFT_2_S` seconds.
+
+All of these numbers are in `Constants.java` and are made up until tested. Both alliances move **left**; if the red side of the field is a mirror image, red may need to move right instead.
 
 **Clean-up:** once this works, delete the empty `AutoShootCommand.java` and `ManualShoot.java`, along with the other legacy command classes.
 
@@ -1442,7 +1477,7 @@ public Command presetCommand(double deg) {
         .setStart(() -> usePreset(deg))
         .setDone(() -> true);
     // No .requiring(...) on purpose: requiring the turret would
-    // interrupt trackCommand while the operator is shooting.
+    // interrupt trackCommand while the driver is shooting.
 }
 ```
 
@@ -1510,7 +1545,9 @@ private void updateTrackingTarget() {
     // Only act on a NEW frame that shows the target.
     if (seesTarget && frameTime != lastFrameTime) {
         lastFrameTime = frameTime;
-        targetDeg = wrap(getAngleDeg() + limelight.getTx());
+        double wanted = wrap(getAngleDeg() + limelight.getTx());
+        inRange = wanted >= TURRET_MIN_DEG && wanted <= TURRET_MAX_DEG;
+        targetDeg = limit(wanted);       // out of reach: wait at the nearest limit
         seenTarget = true;
         sinceSeen.reset();
     }

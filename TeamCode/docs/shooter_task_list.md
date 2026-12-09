@@ -63,7 +63,7 @@ Each task says **what to read**, **what to do**, and **how to know it's done**. 
 - [ ] T09 Shooter (flywheel)
 - [ ] T10 Turret
 - [ ] T11 Turret calibration OpMode
-- [ ] T12 Shot table (code and JSON file)
+- [X] T12 Shot table (code and JSON file)
 - [ ] T13 Bindings
 - [ ] T14 ShootingCommandsFactory
 - [ ] T15 Wiring it together, and red/blue OpModes
@@ -147,7 +147,7 @@ Everyone working on the shooter should do this first.
 
 **Set up:**
 - [ ] Pull the latest code and make sure it builds in Android Studio
-- [ ] Deploy it to the robot once, and run `IvyManualOpMode` to make sure driving works
+- [ ] Deploy it to the robot once, and run `Blue TeleOp` (it was `IvyManualOpMode`) to make sure driving works
 
 **Done when:** you can explain to someone else what `periodic()` does and why `trackCommand` needs an `end` step.
 
@@ -178,7 +178,7 @@ This is a small task, but everything else needs it. Without it, no button works 
 - [X] Add every constant in the Task 1 tables, using the starting values, each with a `// TUNE` comment
 - [X] Change the servo positions (`HOOD_HOME`, `GATE_OPEN`, `GATE_CLOSED`, and the kicker ones) from `int` to `double`
 - [X] Rename `linearDistance` and `time` to clear names (issue 3)
-- [X] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign.
+- [X] Set the dpad presets to 0, 180, 90 and -90 for now. T11 checks the left/right sign. *(Changed 2026-12-06: 0° is now the back, so back = 0 and there's no front preset.)*
 
 **Done when:**
 - [X] The code builds
@@ -285,15 +285,16 @@ The crosshair step needs the turret working, so it's done in T11.
 **Files:** `subsystems/Limelight.java`
 **Read:** [Task 4](turret_shoot_command.md#task-4), [Key idea 2.5](turret_shoot_command.md#key-ideas-aiming), [Appendix A.8](turret_shoot_command.md#a8), [Issue 4](potential_issues.md#issue-4)
 
-- [ ] Fields for the chosen tag (`hasTarget`, `tagId`, `tx`, `ty`, `area`, `frameTime`) and the smoothing
-- [ ] `pipelineSwitcher` saves `expectedPipeline` and clears the target
-- [ ] `periodic()`:
-  - [ ] ignores bad results and results from the old pipeline
-  - [ ] skips repeated frames
-  - [ ] picks the closest tag, and sticks with it
-  - [ ] smooths `ty`
-  - [ ] adds telemetry
-- [ ] Simple getters
+- [X] Fields for the chosen tag (`hasTarget`, `tagId`, `tx`, `ty`, `area`, `frameTime`) and the smoothing
+- [X] Constructor switches to our alliance's pipeline
+- [X] `pipelineSwitcher` saves `expectedPipeline` and clears the target
+- [X] `periodic()`:
+  - [X] ignores bad results and results from the old pipeline
+  - [X] skips repeated frames
+  - [X] picks the closest tag, and sticks with it
+  - [X] smooths `ty`
+  - [X] adds telemetry
+- [X] Simple getters
 
 **Done when:**
 - [ ] The Task 4 checks pass
@@ -312,6 +313,7 @@ The crosshair step needs the turret working, so it's done in T11.
 - [X] `setRPM` (field on the left of the `=`), `idle()`, `stop()`, `getCurrentRPMs()`, `isFlywheelReady()`. `setRPM` and `stop` only set `targetRPM`; `periodic()` does the motor control (no `setVelocity`)
 - [X] `spinUpCommand()` and `idleCommand()`
 - [X] `periodic()` with feedforward plus correction, battery adjustment, and power that's never negative
+- [X] Fixed 2026-12-06: the motor is now reversed in the constructor, and `periodic()` sends positive power. Before this, the RPM read negative, so the shooter was never "ready". Check on the robot that the wheel spins the right way and the RPM is positive.
 
 **Done when:**
 - [ ] The Task 5 check passes: it holds about 3000 RPM, and coasts down on idle
@@ -326,14 +328,15 @@ The crosshair step needs the turret working, so it's done in T11.
 
 This is the biggest task. Take it one step at a time.
 
-- [ ] Remove the hood and the Limelight creation from `Turret`, and all SolversLib imports. Use `DcMotorEx` and Pedro's `PIDController` instead (see [Hardware classes](turret_shoot_command.md#hardware-classes)). Pedro's `calculate` takes the **error**, not the current position.
-- [ ] Constructor takes the `Limelight`, and uses the static `encoderZeroed` rule
-- [ ] `getAngleDeg()` and `wrap()`
-- [ ] `setTargetAngle`, `hold`, `startTracking`, `usePreset`
-- [ ] `atTarget`, `isLocked`, `isAimed`, `getMode`, `getTargetDeg`
-- [ ] `periodic()`: tracking with each frame used once, then the PID with the **angle limits**
-- [ ] `trackCommand()` with its **required** `end` step, `turnToCommand()`, `homeCommand()`, `presetCommand()`
-- [ ] Set a starting `TURRET_KP` (it's 0 now, so the turret won't move)
+- [X] Remove the hood and the Limelight creation from `Turret`, and all SolversLib imports. Use `DcMotorEx` and Pedro's `PIDController` instead (see [Hardware classes](turret_shoot_command.md#hardware-classes)). Pedro's `calculate` takes the **error**, not the current position.
+- [X] Constructor takes the `Limelight`, and uses the static `encoderZeroed` rule
+- [X] `getAngleDeg()` and `wrap()`
+- [X] `setTargetAngle`, `hold`, `startTracking`, `usePreset`
+- [X] `atTarget`, `isLocked`, `isAimed`, `getMode`, `getTargetDeg`
+- [X] `periodic()`: tracking with each frame used once, then the PID with the **angle limits**
+- [X] `trackCommand()` with its **required** `end` step, `turnToCommand()`, `homeCommand()`, `presetCommand()`
+- [X] Set a starting `TURRET_KP` (0.01)
+- [X] Make `TURRET_TICKS_PER_DEG` a `double`, and rename `TURRET_KL` to `TURRET_KI` (it's the integral gain)
 
 **Safety:** keep `TURRET_MAX_POWER` low (about 0.3) until the limits have been tested in T11.
 
@@ -351,7 +354,7 @@ This is the biggest task. Take it one step at a time.
 - [X] Write the OpMode as described in Task 7 (generated with AI). Raw encoder ticks work now; angles, button moves and `tx` need T08 and T10 first.
 - [ ] Read through the code and make sure you understand it
 - [ ] Check `TURRET_TICKS_PER_DEG` with the 90° button, and fix it if needed
-- [ ] Check that the turret stops at -135° and 225°
+- [ ] Check that the turret stops at -150° and 150°, before the hard stops
 - [ ] Set the left/right preset signs
 - [ ] Set the Limelight crosshair left/right, so `tx` is 0 when the shooter is lined up (both pipelines)
 
@@ -366,16 +369,17 @@ This is the biggest task. Take it one step at a time.
 **Files:** `shooting/ShotTable.java` (new folder), `TeamCode/src/main/assets/shot_table.json` (new)
 **Read:** [Task 8](turret_shoot_command.md#task-8)
 
-The code and a starting file with made-up rows. Filling in the real numbers is T17.
+The code and a starting file with no rows (single shot). Filling in the real numbers is T17.
 
-- [ ] Create `shot_table.json` in `TeamCode/src/main/assets`, using the example rows from Task 8
-- [ ] `ShotParams` helper class, made `public static` so other classes can read `rpm` and `hood`
-- [ ] Constructor that reads the JSON text into the `TreeMap`, with the safe fallback if it's broken
-- [ ] `fromAsset()`, `isLoadedOk()` and `getMinRpms()`
-- [ ] `fetchShotParams()` with clamping and blending (not just `table.get`, which only finds exact rows)
+- [X] Create `shot_table.json` in `TeamCode/src/main/assets`, with `"rows": []` (single shot until the table is tuned)
+- [X] `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` in `Constants.java`
+- [X] `ShotParams` helper class, made `public static` so other classes can read `rpm` and `hood`
+- [X] Constructor that reads the JSON text into the `TreeMap`, and uses the single shot if it's empty or broken
+- [X] `fromAsset()`, `isSingleShot()`, `size()` and `getMinRpms()`
+- [X] `fetchShotParams()` with clamping and blending (not just `table.get`, which only finds exact rows)
 
 **Done when:**
-- [ ] The Task 8 checks pass: an exact row, a halfway value and both ends give the right answers, and a broken file shows the warning without crashing
+- [X] The Task 8 checks pass: an exact row, a halfway value and both ends give the right answers, and an empty, missing or broken file gives the single shot without crashing (checked on a computer; check `fromAsset` on the robot in T15)
 
 ---
 
@@ -385,8 +389,8 @@ The code and a starting file with made-up rows. Filling in the real numbers is T
 **Files:** `controls/Bindings.java`
 **Read:** [Task 10 → Bindings](turret_shoot_command.md#task-10), [Issue 12](potential_issues.md#issue-12)
 
-- [ ] `getOperatorRightTriggerButton()` (pressed when the trigger is past 0.5)
-- [ ] Four operator dpad buttons
+- [X] `getDriverLeftTriggerButton()` (pressed when the trigger is past 0.5). Shooting moved to the driver's gamepad (one controller for now).
+- [X] Driver dpad down, left and right buttons (no dpad up: there's no front preset)
 
 **Done when:**
 - [ ] A test binding on each new button shows a telemetry message when pressed
@@ -401,13 +405,13 @@ The code and a starting file with made-up rows. Filling in the real numbers is T
 
 This can be **written** as soon as T03 is done, because the skeletons compile. It can only be **tested** once the subsystems work.
 
-- [ ] Make `Robot`'s parts reachable from the factory (public fields or getters)
-- [ ] `readyToFire()`
-- [ ] `aimShotCommand()`
-- [ ] `createFeedBallsCommand()`
-- [ ] `shootCommand()`
-- [ ] `homeCommand()`
-- [ ] `autoShootCommand(double seconds)`
+- [X] Make `Robot`'s parts reachable from the factory (public fields or getters)
+- [X] `readyToFire()`
+- [X] `aimShotCommand()`
+- [X] `createFeedBallsCommand()`
+- [X] `shootCommand()`
+- [X] `homeCommand()`
+- [X] `autoShootCommand(double seconds)`
 
 **Done when:**
 - [ ] The Task 9 checks pass
@@ -420,13 +424,13 @@ This can be **written** as soon as T03 is done, because the skeletons compile. I
 **Files:** `globals/Robot.java`, OpModes (shared TeleOp and auto, plus red and blue versions of each)
 **Read:** [Task 10](turret_shoot_command.md#task-10), [Class diagram 4.2, OpModes](turret_shoot_command.md#class-diagram-opmodes), [Issue 9](potential_issues.md#issue-9), [Issue 9b](potential_issues.md#issue-9b)
 
-- [ ] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table
-- [ ] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR`
-- [ ] Make Red TeleOp, Blue TeleOp, Red Auto and Blue Auto. Each one only sets `ALLIANCE_COLOR`; the shared classes hold all the logic and set it **before** `Robot.init`
-- [ ] Red Auto preselects Red TeleOp, and Blue Auto preselects Blue TeleOp
-- [ ] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
-- [ ] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
-- [ ] Bind the dpad to the turret presets
+- [X] `Robot` creates the Limelight once, then the turret (given the Limelight), shooter, hood, gate and shot table, and logs the alliance, pipeline and shot table mode
+- [X] `Robot.init` switches the Limelight pipeline from `ALLIANCE_COLOR` (done in the `Limelight` constructor)
+- [X] Make Red TeleOp, Blue TeleOp, Red Auto and Blue Auto. Each one only sets `ALLIANCE_COLOR`; the shared classes hold all the logic and set it **before** `Robot.init`
+- [X] Red Auto preselects Red TeleOp, and Blue Auto preselects Blue TeleOp
+- [X] Schedule the shooter, turret and Limelight `periodic()` commands, for TeleOp **and** auto
+- [X] Bind the trigger: press cancels `home` then schedules `shoot`; release cancels `shoot` then schedules `home`
+- [X] Bind the dpad to the turret presets
 
 **Done when:**
 - [ ] The robot starts without errors in all four OpModes
@@ -469,8 +473,8 @@ Follow the tuning order:
 - [ ] Flywheel `KS` and `KV` with the **Flywheel Tuning** OpMode (`FlywheelTuningOpMode`, already written), then `KP` once the Shooter works
 - [ ] Turret `KP` and `KD`
 - [ ] Shot table: use the shot tuner (T16) at 5–7 spots on the field, from closest to farthest
-- [ ] Paste the tuner's JSON into `shot_table.json`, commit and deploy
-- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpm()`)
+- [ ] Paste the tuner's JSON into `shot_table.json`, commit and deploy (or, for one shooting spot, leave `rows` empty and set `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD`)
+- [ ] Set `MIN_LAUNCH_RPM` to the lowest RPM in the table (`getMinRpms()`)
 - [ ] `FLYWHEEL_RPM_TOLERANCE` and `TURRET_AIM_TOLERANCE_DEG`
 - [ ] Try `FLYWHEEL_IDLE_RPM` at 0, and only raise it if spin-up is too slow
 
@@ -506,10 +510,10 @@ Follow the tuning order:
 **Assigned to:** Mollie (@molliemur)
 **Read:** [Issue 10](potential_issues.md#issue-10), [Issue 19](potential_issues.md#issue-19), [Issue 22](potential_issues.md#issue-22)
 
-- [ ] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`) and the legacy SolversLib OpModes (`DriverControlledOpMode`, `SimpleAutoOpMode`)
-- [ ] Convert `Intake`, `Kicker` and `Otos` off SolversLib ([Issue 19](potential_issues.md#issue-19))
-- [ ] Once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle`, and check it still builds
-- [ ] Fix the `driveForward` timer (issue 10)
+- [X] Delete the legacy command classes (`AutoShootCommand`, `ManualShoot`, `VomitCommand`, `IntakeCommand`, `DriverControlCommand`, `DriveForwardCommand`) and the legacy SolversLib OpModes (`DriverControlledOpMode`, `SimpleAutoOpMode`)
+- [X] Convert `Intake`, `Kicker` and `Otos` off SolversLib ([Issue 19](potential_issues.md#issue-19)). `Otos` was an empty class, so it was deleted.
+- [X] Once nothing imports SolversLib, remove the two `org.solverslib` lines from `build.dependencies.gradle`, and check it still builds
+- [X] Fix the `driveForward` timer (issue 10)
 - [ ] Replace "I don't know what this does" and "made up" comments with real explanations
 - [ ] Update the design docs if anything was built differently from how they describe it
 

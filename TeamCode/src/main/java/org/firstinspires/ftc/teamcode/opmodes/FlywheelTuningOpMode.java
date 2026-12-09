@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.Range;
 
@@ -40,6 +41,9 @@ public class FlywheelTuningOpMode extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         DcMotorEx flywheel = hardwareMap.get(DcMotorEx.class, Constants.FLYWHEEL_MOTOR);
+        // Same direction as the Shooter class, so positive power spins the wheel the right way
+        // and the RPM reads positive.
+        flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
         // We set the power ourselves. The encoder still counts in this mode.
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         // Coast at zero power, so stopping doesn't slam the wheel.
@@ -69,7 +73,7 @@ public class FlywheelTuningOpMode extends LinearOpMode {
                 if (gamepad1.right_bumper && !lastRightBumper) power += BIG_STEP;
                 if (gamepad1.left_bumper && !lastLeftBumper) power -= BIG_STEP;
                 // Never negative: the flywheel should never be driven backwards.
-                power = Range.clip(power, -1.0, 1.0);
+                power = Range.clip(power, 0.0, 1.0);
 
                 lastA = gamepad1.a;
                 lastB = gamepad1.b;

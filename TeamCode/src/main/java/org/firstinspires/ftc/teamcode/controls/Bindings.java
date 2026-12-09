@@ -15,6 +15,9 @@ public class Bindings {
 
     private static Bindings INSTANCE;
 
+    /** How far a trigger must be pressed (0 to 1) to count as a button press. */
+    private static final double TRIGGER_PRESSED = 0.5;
+
     /** Call every OpMode init. Replaces the gamepads and clears old button bindings. */
     public static void init(Gamepad driverGamepad, Gamepad operatorGamepad) {
         INSTANCE = new Bindings(driverGamepad, operatorGamepad);
@@ -54,6 +57,23 @@ public class Bindings {
 
     public static Button getDriverRightBumper() {
         return button(() -> INSTANCE.driver.right_bumper);
+    }
+
+    /** Pressed when the driver's left trigger is past TRIGGER_PRESSED. Used for shooting. */
+    public static Button getDriverLeftTriggerButton() {
+        return button(() -> INSTANCE.driver.left_trigger > TRIGGER_PRESSED);
+    }
+
+    public static Button getDriverDpadDown() {
+        return button(() -> INSTANCE.driver.dpad_down);
+    }
+
+    public static Button getDriverDpadLeft() {
+        return button(() -> INSTANCE.driver.dpad_left);
+    }
+
+    public static Button getDriverDpadRight() {
+        return button(() -> INSTANCE.driver.dpad_right);
     }
 
     // ---------------- Operator buttons ----------------

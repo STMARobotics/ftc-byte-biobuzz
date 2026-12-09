@@ -91,7 +91,7 @@ If a servo shows "not configured", its name in the robot configuration doesn't m
 5. Stop the OpMode, put the numbers in `Constants.java`, rebuild and deploy.
 6. **Check:** run Servo Tuning again. Each servo should start at its new value when enabled, and none should press against anything.
 
-**Note:** the servo positions in `Constants.java` must be `double`, not `int`. An `int` can only hold 0 or 1. `HOOD_HOME` and the kicker positions are still `int` in the code; change them before putting in real values.
+**Note:** the servo positions in `Constants.java` must be `double`, not `int`. An `int` can only hold 0 or 1. They're all `double` now.
 
 ---
 
@@ -158,7 +158,7 @@ Telemetry shows the power, the RPM (smoothed and raw), the battery voltage, and 
 | A | Go to 0° |
 | B | Go to 90° |
 | X | Go to -90° |
-| Y | Go to 180° |
+| Y | Go to 150° (the limit) |
 
 Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, the ticks-per-degree constant, the limits, and whether the Limelight sees the target (with `tx`).
 
@@ -171,15 +171,17 @@ Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, t
 
 **Once T10 works:**
 1. Press **B** (90°). Measure the real angle. If it isn't 90°, adjust `TURRET_TICKS_PER_DEG` and try again.
-2. **Which way is positive?** When you pressed B, did the turret turn to the robot's **left** or **right**? If **left**, `TURRET_PRESET_LEFT_DEG` = 90 and `TURRET_PRESET_RIGHT_DEG` = -90. If **right**, it's the other way round. (Right now the code has LEFT = -90 and RIGHT = 90, so check this.)
-3. **Limits:** push the stick slowly toward -135° and then toward 225°. The turret **must stop** at each one. If it doesn't, press Stop at once and fix the limit code before going further.
-4. Press A to go home.
+2. **Which way is positive?** At 0° the turret faces the **back** of the robot. When you pressed B, did the turret turn to point at the robot's **left** side or its **right** side? If **left**, `TURRET_PRESET_LEFT_DEG` = 90 and `TURRET_PRESET_RIGHT_DEG` = -90. If **right**, it's the other way round. (Right now the code has LEFT = -90 and RIGHT = 90, so check this.)
+3. **Limits:** push the stick slowly toward -150° and then toward 150°. The turret **must stop** at each one, before it touches the hard stop. If it doesn't, press Stop at once and fix the limit code before going further.
+4. Press A to go home (facing the back).
+
+**For the drive team:** the turret can't face straight ahead of the robot. If the goal is in front, the turret waits at its limit, telemetry shows **OUT OF RANGE**, and it won't shoot. Turn the robot until OUT OF RANGE goes away.
 
 ---
 
 ## 4. Turret PID (Turret Calibration)
 
-**Finds:** `TURRET_KP` and `TURRET_KD` (and `TURRET_KL`, the integral gain, which usually stays 0).
+**Finds:** `TURRET_KP` and `TURRET_KD` (and `TURRET_KI`, the integral gain, which usually stays 0).
 **Ready when:** T10 is done and the limits are checked (step 3).
 
 1. Start with `TURRET_KP` small (try 0.01) and `TURRET_KD` at 0. Rebuild and deploy.
@@ -188,8 +190,8 @@ Telemetry shows the turret angle, the target angle, the **raw encoder ticks**, t
    - **Too slow, or stops short of the target:** raise `KP` (try doubling it).
    - **Overshoots and swings back, or shakes:** lower `KP`, or add a little `KD` (start around a tenth of `KP`).
 4. Aim for: gets to the target quickly, overshoots a little or not at all, and settles without shaking.
-5. Test a big move too: **X** (-90°) to **Y** (180°).
-6. If it always stops a degree or two short, a tiny `TURRET_KL` can close the gap. Usually it isn't needed.
+5. Test a big move too: **X** (-90°) to **Y** (150°).
+6. If it always stops a degree or two short, a tiny `TURRET_KI` can close the gap. Usually it isn't needed.
 7. Once it's good, raise `TURRET_MAX_POWER` a bit if you need faster turning, and check again.
 
 ---
@@ -277,6 +279,8 @@ Change **one thing at a time**, and only a little:
 4. Commit, rebuild and deploy.
 5. Set `MIN_LAUNCH_RPM` to the **lowest RPM in the table** (`ShotTable.getMinRpms()`).
 
+**Only one shooting spot?** Leave `"rows": []` empty and set `SINGLE_SHOT_RPM` and `SINGLE_SHOT_HOOD` in `Constants.java` instead. Every shot then uses those two numbers.
+
 ### Troubleshooting
 
 | Problem | Check |
@@ -310,6 +314,17 @@ After the shot table is in, run the full shooter (hold the trigger) and fine-tun
 
 ---
 
+## 9. Auto (Blue Auto / Red Auto)
+
+The auto turns the turret to `AUTO_TURRET_START_DEG`, shoots for `AUTO_SHOOT_SECONDS`, then parks: left, forward, left. Every number below is in `Constants.java` and is made up until you test it.
+
+1. **Start with timers** (`AUTO_USE_PEDRO = false`) if Pedro isn't trusted yet. Adjust `AUTO_LEFT_1_S`, `AUTO_FORWARD_S`, `AUTO_LEFT_2_S` and `AUTO_TIMED_POWER` until it parks where you want. Battery charge changes how far it goes, so test with a charged battery.
+2. **Then try Pedro** (`AUTO_USE_PEDRO = true`). Measure the moves in inches and set `AUTO_LEFT_1_IN`, `AUTO_FORWARD_IN` and `AUTO_LEFT_2_IN`. Pedro uses the OTOS to drive exact distances, so it should be the same every time.
+3. **Shooting:** set `AUTO_TURRET_START_DEG` so the goal is in the camera's view from the starting spot, and `AUTO_SHOOT_SECONDS` long enough to empty the robot.
+4. Check **both** Blue Auto and Red Auto. If red's side is a mirror image, it may need to move right instead of left.
+
+---
+
 ## Record sheet
 
 Fill this in as you go, then copy the values into `Constants.java`. Keep it in the doc as a record, so you can see when each value last changed.
@@ -339,3 +354,5 @@ Fill this in as you go, then copy the values into `Constants.java`. Keep it in t
 | `TURRET_AIM_TOLERANCE_DEG` | | | | |
 | `FLYWHEEL_IDLE_RPM` | | | | |
 | Shot table (`shot_table.json`) | rows: | | | spots: |
+| `AUTO_TURRET_START_DEG` / `AUTO_SHOOT_SECONDS` | | | | |
+| Auto park (inches or seconds) | | | | Pedro / timers: |
