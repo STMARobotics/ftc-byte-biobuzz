@@ -5,21 +5,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.globals.Constants;
 
-/**
- * Quick hardware test: runs the flywheel and the intake at full power together.
- *
- * Hold the right trigger to run both motors. Let go and they coast to a stop.
- * Telemetry shows the flywheel RPM and the battery voltage.
- */
-@TeleOp(name = "ThatOneOpMode", group = "Tuning")
+@TeleOp(name = "ThatOneOPMode", group = "Tuning")
 public class ThatOneOpMode extends LinearOpMode {
-    /** How far the trigger must be pressed (0 to 1) to count as "held". */
-    private static final double TRIGGER_THRESHOLD = 0.5;
-    /** Power while running. Negative because these motors are not reversed in code. */
-    private static final double RUN_POWER = -1.0;
+
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -35,31 +27,50 @@ public class ThatOneOpMode extends LinearOpMode {
         flywheel.setPower(0);
         intake.setPower(0);
 
+
         VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
 
-        telemetry.addLine("Ready. Hold the right trigger to run the flywheel and intake.");
+        double power = -1;
+        boolean running = false;
+        double smoothedRpm = 0;
+
+        boolean lastA = false, lastB = false, lastUp = false, lastDown = false;
+        boolean lastLeftBumper = false, lastRightBumper = false;
+
+        telemetry.addLine("Flywheel Tuning ready. Press A to start the wheel.");
         telemetry.update();
         waitForStart();
 
         try {
             while (opModeIsActive()) {
-                boolean running = gamepad1.right_trigger > TRIGGER_THRESHOLD;
-                double power = running ? RUN_POWER : 0;
+                // Buttons (each press counts once).
+                if (gamepad1.a && !lastA) running = !running;
+                if (gamepad1.b && !lastB) power = -1;
+                power = Range.clip(1, -1.0, 1.0);
 
-                flywheel.setPower(power);
-                intake.setPower(power);
+                lastA = gamepad1.a;
+                lastB = gamepad1.b;
+
+                flywheel.setPower(-1);
+                intake.setPower(-.75);
+
 
                 // Speed: encoder ticks per second -> RPM.
+                double volts = battery.getVoltage();
                 double rpm = flywheel.getVelocity() * 60.0 / Constants.FLYWHEEL_TICKS_PER_REV;
 
-                telemetry.addData("Running", "%s  power %.2f", running ? "YES" : "no", power);
-                telemetry.addData("Flywheel", "%.0f RPM   Battery %.2f V", rpm, battery.getVoltage());
+
+                telemetry.addData("Power", "%.2f", power);
+                telemetry.addData("RPM (raw)", "%.0f", rpm);
+                telemetry.addData("Battery", "%.2f V", volts);
                 telemetry.update();
             }
         } finally {
-            // Always let the motors coast down when the OpMode ends.
+            // Always let the wheel coast down when the OpMode ends.
             flywheel.setPower(0);
             intake.setPower(0);
+
+
         }
     }
 }

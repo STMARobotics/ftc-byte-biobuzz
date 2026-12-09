@@ -120,14 +120,14 @@ public class Constants {
     public static final double HOOD_MIN = 0;
     // TODO: 11/30/26 Need to determine what this is for the hood
     // TUNE
-    public static final double HOOD_MAX = 1;
+    public static final double HOOD_MAX = 0;
 
     public static final double HOOD_TOLERANCE = .02;
 
 // GATE
 // TODO: 11/30/26 Need to determine what this value is
     // TUNE
-    public static final double GATE_OPEN = 1;
+    public static final double GATE_OPEN = 0;
     public static final double GATE_CLOSED = 0;
     // How long the shot table tuner opens the gate to let ONE ball through.
     // Long enough for one ball, short enough that a second one doesn't follow.
@@ -161,7 +161,7 @@ public class Constants {
     public static final double AUTO_LEFT_2_S = 0.5;
 
     // Intake
-    public static final double INTAKE_SPEED = 0.8;
+    public static final double INTAKE_SPEED = 0.7;
 
     public static final double INTAKE_STOP = 0;
 
