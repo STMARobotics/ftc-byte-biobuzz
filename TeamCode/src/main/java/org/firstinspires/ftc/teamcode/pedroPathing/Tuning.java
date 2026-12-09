@@ -24,4 +24,10 @@ public class Tuning {
         return new ForesightTuner(Constants::createLocalizer, Constants::createDrivetrain);
     }
 
+    // Builds the shooter's shot table (shot_table.json). See turret_shoot_command.md, Task 8.
+    @Tuner
+    public static Procedure shotTableTuner() {
+        return new ShotTableTuner();
+    }
+
 }

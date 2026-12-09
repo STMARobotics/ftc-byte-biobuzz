@@ -1,39 +1,85 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_KP;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_KS;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_KV;
 import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_MOTOR;
-import static org.firstinspires.ftc.teamcode.globals.Constants.linearDistance;
-import static org.firstinspires.ftc.teamcode.globals.Constants.time;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_NOMINAL_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_TICKS_PER_REV;
 
+import com.pedropathing.ivy.Command;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.seattlesolvers.solverslib.command.SubsystemBase;
-import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.globals.Constants;
+import org.firstinspires.ftc.teamcode.globals.Robot;
 
-public class Shooter extends SubsystemBase {
-    private final MotorEx flywheelMotor;
+public class Shooter {
+    private final DcMotorEx flywheelMotor;
     private double targetRPM;
 
+    private VoltageSensor battery;
+
     public Shooter(HardwareMap hardwareMap){
-        this.flywheelMotor = new MotorEx(hardwareMap, FLYWHEEL_MOTOR);
+        this.flywheelMotor = hardwareMap.get(DcMotorEx.class, FLYWHEEL_MOTOR);
+        this.flywheelMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        this.flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        this.flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        this.battery = hardwareMap.voltageSensor.iterator().next();
     }
     public void setRPM(double RPM){
-        flywheelMotor.setVelocity(RPM*linearDistance/time);
-        RPM=targetRPM;
+        targetRPM = RPM;
     }
     public void stop(){
-        flywheelMotor.setVelocity(0);
         targetRPM =0;
     }
     public boolean isFlywheelReady(){
-        return  Math.abs(getRPM() - targetRPM) <= 75;//check this num
+        return  targetRPM > 0 && Math.abs(getCurrentRPMs() - targetRPM) <= Constants.FLYWHEEL_RPM_TOLERANCE;
     }
-    public double getRPM(){
-        return flywheelMotor.getVelocity()/linearDistance*time;
+    public double getCurrentRPMs(){
+        return flywheelMotor.getVelocity()/FLYWHEEL_TICKS_PER_REV*60;
     }
-    public void telemetry(Telemetry telemetry){
-        telemetry.addData("Flywheel RPM", getRPM());
-        telemetry.addData("Target RPM", targetRPM);
+    /** Adds the flywheel's values to telemetry. Called every loop by periodic(). */
+    public void addTelemetry(Telemetry telemetry){
+        telemetry.addData("Shooter RPM", "%.0f / %.0f (now / target)", getCurrentRPMs(), this.targetRPM);
     }
 
+    public void idle(){
+        setRPM(Constants.FLYWHEEL_IDLE_RPM);
+    }
+
+    public Command spinUpCommand(){
+        return instant(() -> this.setRPM(Constants.MIN_LAUNCH_RPM));
+    }
+
+    public Command idleCommand() {
+        return instant(this::idle);
+    }
+    public Command periodic(){
+        Robot robot = Robot.getInstance();
+        return Command.build()
+                .setExecute(() ->
+                {   double power = 0;
+                    if (targetRPM > 0) {
+                        double feedForward = FLYWHEEL_KS + FLYWHEEL_KV * targetRPM;
+                        double feedBack = FLYWHEEL_KP * (targetRPM - getCurrentRPMs());
+                        power = (feedForward + feedBack) * FLYWHEEL_NOMINAL_VOLTAGE / battery.getVoltage();
+                        if (power < 0) {
+                            power = 0;
+                        } else if (power > 1){
+                            power = 1;
+                        }
+                    }
+                    // Always send the power, even when it's 0. Otherwise, after stop() or idle()
+                    // the motor would keep running at its last power.
+                    this.flywheelMotor.setPower(power);
+
+                    addTelemetry(robot.telemetry);
+                });
+    }
 }
