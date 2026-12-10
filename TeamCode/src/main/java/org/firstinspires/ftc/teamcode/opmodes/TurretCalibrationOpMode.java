@@ -30,7 +30,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Turret;
  *   Left stick X   turn the turret slowly (through the Turret class, so the limits apply)
  *   A  go to 0 (home, facing back)   B  go to 90   X  go to -90   Y  go to 150 (the limit)
  */
-@TeleOp(name = "Turret Calibration", group = "Tuning")
+//@TeleOp(name = "Turret Calibration", group = "Tuning")
 public class TurretCalibrationOpMode extends LinearOpMode {
 
     /** Ignore tiny stick movements. */
