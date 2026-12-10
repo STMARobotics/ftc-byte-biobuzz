@@ -77,7 +77,7 @@ public class KickerTuningOpMode extends LinearOpMode {
                 double volts = battery.getVoltage();
 
                 telemetry.addData("Running", running ? "YES" : "no (press A)");
-                telemetry.addData("Postion", "%.2f", position);
+                telemetry.addData("Position", "%.2f", position);
                 telemetry.addData("Battery", "%.2f V", volts);
                 telemetry.addLine();
                 telemetry.addLine();

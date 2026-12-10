@@ -161,7 +161,7 @@ public class Constants {
     public static final double AUTO_LEFT_2_S = 0.5;
 
     // Intake
-    public static final double INTAKE_SPEED = 0.7;
+    public static final double INTAKE_SPEED = 0.75;
 
     public static final double INTAKE_STOP = 0;
 

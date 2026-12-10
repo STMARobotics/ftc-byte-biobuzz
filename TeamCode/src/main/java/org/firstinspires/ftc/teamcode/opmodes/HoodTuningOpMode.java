@@ -54,6 +54,8 @@ public class HoodTuningOpMode extends LinearOpMode {
 
         try {
             while (opModeIsActive()) {
+                hood.scaleRange(0, 1.0);
+
                 // Buttons (each press counts once).
                 if (gamepad1.a && !lastA) running = !running;
                 if (gamepad1.b && !lastB) position = 0;
@@ -62,7 +64,7 @@ public class HoodTuningOpMode extends LinearOpMode {
                 if (gamepad1.right_bumper && !lastRightBumper) position += BIG_STEP;
                 if (gamepad1.left_bumper && !lastLeftBumper) position -= BIG_STEP;
                 // Never negative: the flywheel should never be driven backwards.
-                position = Range.clip(position, -1.0, 1.0);
+                position = Range.clip(position, 0, 1.0);
 
                 lastA = gamepad1.a;
                 lastB = gamepad1.b;
