@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.controls;
+package org.firstinspires.ftc.teamcode.globals.controls;
 
 import com.qualcomm.robotcore.hardware.Gamepad;
 

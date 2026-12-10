@@ -13,9 +13,9 @@ import com.qualcomm.robotcore.hardware.IMU;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.commands.ShootingCommandsFactory;
-import org.firstinspires.ftc.teamcode.controls.Bindings;
-import org.firstinspires.ftc.teamcode.controls.Button;
-import org.firstinspires.ftc.teamcode.shooting.ShotTable;
+import org.firstinspires.ftc.teamcode.globals.controls.Bindings;
+import org.firstinspires.ftc.teamcode.globals.controls.Button;
+import org.firstinspires.ftc.teamcode.globals.shooting.ShotTable;
 import org.firstinspires.ftc.teamcode.subsystems.Drive;
 import org.firstinspires.ftc.teamcode.subsystems.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.Hood;

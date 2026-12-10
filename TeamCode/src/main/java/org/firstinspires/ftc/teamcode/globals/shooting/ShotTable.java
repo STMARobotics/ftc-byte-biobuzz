@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.shooting;
+package org.firstinspires.ftc.teamcode.globals.shooting;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 

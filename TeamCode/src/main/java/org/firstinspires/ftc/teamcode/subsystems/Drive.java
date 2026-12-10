@@ -12,11 +12,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.controls.Bindings;
-import org.firstinspires.ftc.teamcode.globals.Constants;
+import org.firstinspires.ftc.teamcode.globals.controls.Bindings;
 import org.firstinspires.ftc.teamcode.globals.Robot;
-
-import java.util.function.DoubleSupplier;
 
 public class Drive  {
 

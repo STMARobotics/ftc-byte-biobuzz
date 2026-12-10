@@ -10,7 +10,7 @@ import com.pedropathing.ivy.Command;
 
 import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
-import org.firstinspires.ftc.teamcode.shooting.ShotTable;
+import org.firstinspires.ftc.teamcode.globals.shooting.ShotTable;
 
 /**
  * Commands that combine several subsystems. Static methods only; never created with new.
