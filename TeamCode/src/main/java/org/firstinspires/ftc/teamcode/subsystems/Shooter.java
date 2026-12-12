@@ -31,7 +31,6 @@ public class Shooter {
         this.flywheelMotor = hardwareMap.get(DcMotorEx.class, FLYWHEEL_MOTOR);
         this.flywheelMotor2 = hardwareMap.get(DcMotorEx.class, FLYWHEEL_MOTOR2);
         this.flywheelMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        this.flywheelMotor2.setDirection(DcMotorSimple.Direction.REVERSE);
         this.flywheelMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         this.flywheelMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         this.flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);

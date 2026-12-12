@@ -29,25 +29,22 @@ public class ShotTable {
 
     public static class ShotParams {
         public final double rpm;
-        public final double hood;
+       /* public final double hood;*/
 
-        public ShotParams(double rpm, double hood) {
+        public ShotParams(double rpm) {
             this.rpm = rpm;
-            this.hood = hood;
+          /*  this.hood = hood;*/
         }
     }
 
-    /**
-     * Reads the table from the text of a shot_table.json file:
-     * {"key": "ty", "rows": [{"ty": 10.0, "rpm": 2800, "hood": 0.25}, ...]}
-     */
+
     public ShotTable(String jsonText) {
         try {
             JSONArray rows = new JSONObject(jsonText).getJSONArray("rows");
             for (int i = 0; i < rows.length(); i++) {
                 JSONObject row = rows.getJSONObject(i);
                 table.put(row.getDouble("ty"),
-                        new ShotParams(row.getDouble("rpm"), row.getDouble("hood")));
+                        new ShotParams(row.getDouble("rpm")));
             }
         } catch (Exception e) {
             // Broken or empty text, or a row missing a number: don't crash, use the single shot below.
@@ -57,7 +54,7 @@ public class ShotTable {
         // No rows: one shooting position for every ty.
         singleShot = table.isEmpty();
         if (singleShot) {
-            table.put(0.0, new ShotParams(Constants.SINGLE_SHOT_RPM, Constants.SINGLE_SHOT_HOOD));
+            table.put(0.0, new ShotParams(Constants.SINGLE_SHOT_RPM/*, Constants.SINGLE_SHOT_HOOD)*/));
         }
     }
 
@@ -108,7 +105,7 @@ public class ShotTable {
         // 0 at low, 1 at high, in between otherwise.
         double fraction = (clampedTy - low.getKey()) / (high.getKey() - low.getKey());
         return new ShotParams(
-                low.getValue().rpm + fraction * (high.getValue().rpm - low.getValue().rpm),
-                low.getValue().hood + fraction * (high.getValue().hood - low.getValue().hood));
+                low.getValue().rpm + fraction * (high.getValue().rpm - low.getValue().rpm));
+             /*   low.getValue().hood + fraction * (high.getValue().hood - low.getValue().hood));*/
     }
 }

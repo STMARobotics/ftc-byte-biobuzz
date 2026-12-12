@@ -12,20 +12,14 @@ import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
 import org.firstinspires.ftc.teamcode.globals.shooting.ShotTable;
 
-/**
- * Commands that combine several subsystems. Static methods only; never created with new.
- * See Task 9 and Appendix A.7.
- */
+
 public final class ShootingCommandsFactory {
 
     private ShootingCommandsFactory() {}   // never created with new
 
-    /** True when the turret is aimed, the flywheel is at speed and the hood is in place. */
     public static boolean readyToFire(){
         Robot r = Robot.getInstance();
-        return r.turret.isAimed()
-                && r.shooter.isFlywheelReady()
-                && r.hood.isAtTarget();
+        return  r.shooter.isFlywheelReady();
     }
 
     /**
@@ -36,14 +30,12 @@ public final class ShootingCommandsFactory {
         Robot r = Robot.getInstance();
         return Command.build()
                 .setExecute(() -> {
-                    if (!r.turret.isLocked()) {
-                        return;
-                    }
-                    ShotTable.ShotParams shot = r.shotTable.fetchShotParams(r.limelight.getFilteredTy());
+//                    ShotTable.ShotParams shot = r.shotTable.fetchShotParams(r.limelight.getFilteredTy());
+                    ShotTable.ShotParams shot = r.shotTable.fetchShotParams(0);
                     r.shooter.setRPM(Math.max(shot.rpm, Constants.MIN_LAUNCH_RPM));
-                    r.hood.setPosition(shot.hood);
+                 /*   r.hood.setPosition(shot.hood);*/
                 })
-                .requiring(r.shooter, r.hood);
+                .requiring(r.shooter/* r.hood*/);
     }
 
     /** Waits until ready, then opens the gate. The gate stays open until homeCommand closes it. */
@@ -61,8 +53,8 @@ public final class ShootingCommandsFactory {
         return sequential(
                 parallel(r.gate.closeCommand(), r.shooter.spinUpCommand()),
                 parallel(
-                        r.turret.trackCommand(),
-                        aimShotCommand(),
+                      /*  r.turret.trackCommand(),
+                        aimShotCommand(),*/
                         createFeedBallsCommand()
                 )
         );
@@ -74,9 +66,9 @@ public final class ShootingCommandsFactory {
         return sequential(
                 r.gate.closeCommand(),
                 parallel(
-                        r.shooter.idleCommand(),
-                        r.hood.homeCommand(),
-                        r.turret.homeCommand()
+                        r.shooter.idleCommand()
+                     /*   r.hood.homeCommand(),
+                        r.turret.homeCommand()*/
                 )
         );
     }

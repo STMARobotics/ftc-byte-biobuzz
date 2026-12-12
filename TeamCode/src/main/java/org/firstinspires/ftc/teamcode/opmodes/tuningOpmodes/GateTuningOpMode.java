@@ -40,7 +40,7 @@ public class GateTuningOpMode extends LinearOpMode {
 
         VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
 
-        double position = 0;
+        double position = .5;
         boolean running = false;
         boolean lastA = false, lastB = false, lastUp = false, lastDown = false;
         boolean lastLeftBumper = false, lastRightBumper = false;
@@ -58,7 +58,7 @@ public class GateTuningOpMode extends LinearOpMode {
                 if (gamepad1.dpad_down && !lastDown) position -= SMALL_STEP;
                 if (gamepad1.right_bumper && !lastRightBumper) position += BIG_STEP;
                 if (gamepad1.left_bumper && !lastLeftBumper) position -= BIG_STEP;
-                position = Range.clip(position, -1.0, 1.0);
+                position = Range.clip(position, 0, 1.0);
 
                 lastA = gamepad1.a;
                 lastB = gamepad1.b;
@@ -67,13 +67,14 @@ public class GateTuningOpMode extends LinearOpMode {
                 lastLeftBumper = gamepad1.left_bumper;
                 lastRightBumper = gamepad1.right_bumper;
 
-                gate.setPosition(running ? position : 0);
+                gate.setPosition(running ? position : .5);
 
                 // Speed: encoder ticks per second -> RPM.
                 double volts = battery.getVoltage();
 
                 telemetry.addData("Running", running ? "YES" : "no (press A)");
                 telemetry.addData("Postion", "%.2f", position);
+                telemetry.addData("Servo Position", "%.2f", gate.getPosition());
                 telemetry.addData("Battery", "%.2f V", volts);
                 telemetry.addLine();
                 telemetry.addLine();

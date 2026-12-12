@@ -56,7 +56,7 @@ public class Constants {
     public static final int FLYWHEEL_TICKS_PER_REV = 28;
     // TODO: 11/30/26 need to set this to a value based on the lookup table when we get it set
     // TUNE
-    public static final int MIN_LAUNCH_RPM = 2000;
+    public static final int MIN_LAUNCH_RPM = 4000;
     // Set to 0 so it just coasts when idle vs maintaining a min this will be tuned based on battery usage
     public static final int FLYWHEEL_IDLE_RPM = 0;
     // TODO: 11/30/26 This will need to be tuned to make sure it is close enough to use, but not so tight that it is never at the value
@@ -128,8 +128,8 @@ public class Constants {
 // GATE
 // TODO: 11/30/26 Need to determine what this value is
     // TUNE
-    public static final double GATE_OPEN = 0;
-    public static final double GATE_CLOSED = 0;
+    public static final double GATE_OPEN = 0.35;
+    public static final double GATE_CLOSED = 0.5;
     // How long the shot table tuner opens the gate to let ONE ball through.
     // Long enough for one ball, short enough that a second one doesn't follow.
     // TUNE

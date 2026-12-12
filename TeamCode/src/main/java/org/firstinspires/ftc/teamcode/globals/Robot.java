@@ -109,9 +109,9 @@ public class Robot {
         });
 
         // Dpad: turret presets (there's no front preset; straight ahead is out of reach).
-        Bindings.getDriverDpadDown().whenPressed(turret.presetCommand(Constants.TURRET_PRESET_BACK_DEG));
-        Bindings.getDriverDpadLeft().whenPressed(turret.presetCommand(Constants.TURRET_PRESET_LEFT_DEG));
-        Bindings.getDriverDpadRight().whenPressed(turret.presetCommand(Constants.TURRET_PRESET_RIGHT_DEG));
+//        Bindings.getDriverDpadDown().whenPressed(turret.presetCommand(Constants.TURRET_PRESET_BACK_DEG));
+//        Bindings.getDriverDpadLeft().whenPressed(turret.presetCommand(Constants.TURRET_PRESET_LEFT_DEG));
+//        Bindings.getDriverDpadRight().whenPressed(turret.presetCommand(Constants.TURRET_PRESET_RIGHT_DEG));
     }
 
 

@@ -60,7 +60,7 @@ public abstract class IvyAutoOpMode extends LinearOpMode {
 //                AUTO_USE_PEDRO ? parkWithPedroCommand(robot.drive) : parkOnTimersCommand(robot.drive)
 //        ));
 
-        schedule(robot.drive.driveForward(.25, .5));
+        schedule(robot.drive.driveForward(.5, .75));
 
         while (opModeIsActive()) {
             // Run the scheduler each loop
