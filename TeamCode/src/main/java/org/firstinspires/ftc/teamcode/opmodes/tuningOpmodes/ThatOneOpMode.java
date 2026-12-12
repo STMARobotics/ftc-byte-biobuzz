@@ -16,15 +16,19 @@ public class ThatOneOpMode extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
         DcMotorEx flywheel = hardwareMap.get(DcMotorEx.class, Constants.FLYWHEEL_MOTOR);
+        DcMotorEx flywheel2 = hardwareMap.get(DcMotorEx.class, Constants.FLYWHEEL_MOTOR2);
         DcMotorEx intake = hardwareMap.get(DcMotorEx.class, Constants.INTAKE_MOTOR);
         // We set the power ourselves. The encoder still counts in this mode.
         flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        flywheel2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         // Coast at zero power, so stopping doesn't slam the wheel.
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        flywheel2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheel.setPower(0);
+        flywheel2.setPower(0);
         intake.setPower(0);
 
 
@@ -52,6 +56,7 @@ public class ThatOneOpMode extends LinearOpMode {
                 lastB = gamepad1.b;
 
                 flywheel.setPower(-1);
+                flywheel2.setPower(-1);
                 intake.setPower(-.75);
 
 
@@ -68,6 +73,7 @@ public class ThatOneOpMode extends LinearOpMode {
         } finally {
             // Always let the wheel coast down when the OpMode ends.
             flywheel.setPower(0);
+            flywheel2.setPower(0);
             intake.setPower(0);
 
 
