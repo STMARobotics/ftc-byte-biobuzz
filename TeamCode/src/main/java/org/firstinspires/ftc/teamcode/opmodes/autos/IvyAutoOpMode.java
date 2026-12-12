@@ -54,11 +54,13 @@ public abstract class IvyAutoOpMode extends LinearOpMode {
         waitForStart();
 
         Robot robot = Robot.getInstance();
-        schedule(sequential(
-                robot.turret.turnToCommand(AUTO_TURRET_START_DEG),
-                ShootingCommandsFactory.autoShootCommand(AUTO_SHOOT_SECONDS),
-                AUTO_USE_PEDRO ? parkWithPedroCommand(robot.drive) : parkOnTimersCommand(robot.drive)
-        ));
+//        schedule(sequential(
+//                robot.turret.turnToCommand(AUTO_TURRET_START_DEG),
+//                ShootingCommandsFactory.autoShootCommand(AUTO_SHOOT_SECONDS),
+//                AUTO_USE_PEDRO ? parkWithPedroCommand(robot.drive) : parkOnTimersCommand(robot.drive)
+//        ));
+
+        schedule(robot.drive.driveForward(.25, .5));
 
         while (opModeIsActive()) {
             // Run the scheduler each loop
