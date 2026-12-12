@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.tuningOpmodes;
 
+import static org.firstinspires.ftc.teamcode.globals.Constants.FLYWHEEL_TICKS_PER_REV;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -56,7 +58,7 @@ public class ThatOneOpMode extends LinearOpMode {
                 lastB = gamepad1.b;
 
                 flywheel.setPower(-1);
-                flywheel2.setPower(-1);
+                flywheel2.setPower(1);
                 intake.setPower(-.75);
 
 
@@ -67,6 +69,8 @@ public class ThatOneOpMode extends LinearOpMode {
 
                 telemetry.addData("Power", "%.2f", power);
                 telemetry.addData("RPM (raw)", "%.0f", rpm);
+                telemetry.addData("Shooter 1 RPM", flywheel.getVelocity()/FLYWHEEL_TICKS_PER_REV*60);
+                telemetry.addData("Shooter 2 RPM", flywheel2.getVelocity()/FLYWHEEL_TICKS_PER_REV*60);
                 telemetry.addData("Battery", "%.2f V", volts);
                 telemetry.update();
             }
