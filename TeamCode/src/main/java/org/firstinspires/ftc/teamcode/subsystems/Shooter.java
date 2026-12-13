@@ -44,7 +44,7 @@ public class Shooter {
         targetRPM =0;
     }
     public boolean isFlywheelReady(){
-        return  (targetRPM > 0 && Math.abs(getCurrentRPMs() - targetRPM) <= Constants.FLYWHEEL_RPM_TOLERANCE);
+        return  (targetRPM > 0 && (Math.abs(getCurrentRPMs() - targetRPM) <= Constants.FLYWHEEL_RPM_TOLERANCE || getCurrentRPMs() > targetRPM));
     }
     public double getCurrentRPMs(){
        double motor1RPM= flywheelMotor.getVelocity()/FLYWHEEL_TICKS_PER_REV*60;
@@ -55,6 +55,7 @@ public class Shooter {
     public void addTelemetry(Telemetry telemetry){
         telemetry.addData("Shooter 1 RPM", "%.0f / %.0f (now / target) - power: %.0f", flywheelMotor.getVelocity()/FLYWHEEL_TICKS_PER_REV*60,this.targetRPM, flywheelMotor.getPower());
         telemetry.addData("Shooter 2 RPM", "%.0f / %.0f (now / target) - power: %.0f", flywheelMotor2.getVelocity()/FLYWHEEL_TICKS_PER_REV*60,this.targetRPM, flywheelMotor2.getPower());
+        telemetry.addData("Is Ready To Shoot", "%b ", this.isFlywheelReady());
     }
 
     public void idle(){

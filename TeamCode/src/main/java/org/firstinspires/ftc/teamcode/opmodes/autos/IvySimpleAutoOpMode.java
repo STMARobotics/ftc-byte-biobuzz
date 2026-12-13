@@ -9,18 +9,15 @@ import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_LEFT_1_IN;
 import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_LEFT_1_S;
 import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_LEFT_2_IN;
 import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_LEFT_2_S;
-import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_SHOOT_SECONDS;
 import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_TIMED_POWER;
-import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_TURRET_START_DEG;
-import static org.firstinspires.ftc.teamcode.globals.Constants.AUTO_USE_PEDRO;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.commands.ShootingCommandsFactory;
 import org.firstinspires.ftc.teamcode.globals.controls.Bindings;
 import org.firstinspires.ftc.teamcode.globals.Constants;
 import org.firstinspires.ftc.teamcode.globals.Robot;
@@ -38,16 +35,14 @@ import org.firstinspires.ftc.teamcode.subsystems.Drive;
  * Parking uses Pedro Pathing and the OTOS when AUTO_USE_PEDRO is true, or timers when it's false.
  * Every number is in Constants.java and is made up until tested.
  */
-public abstract class IvyAutoOpMode extends LinearOpMode {
+@Autonomous(name = "Simple Auto", preselectTeleOp = "Main TeleOp")
+public class IvySimpleAutoOpMode extends LinearOpMode {
 
     /** Which alliance this OpMode is for. */
-    protected abstract Constants.AllianceColor allianceColor();
-
     @Override
     public void runOpMode() throws InterruptedException {
         Constants.OP_MODE_TYPE = Constants.OpModeType.AUTO;
         // Set BEFORE Robot.init, so the Limelight starts on this alliance's pipeline.
-        Constants.ALLIANCE_COLOR = allianceColor();
         Scheduler.reset();
         Robot.getInstance().init(this);
 

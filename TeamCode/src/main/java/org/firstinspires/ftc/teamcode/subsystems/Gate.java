@@ -25,7 +25,7 @@ public class Gate {
         this.open = true;
     }
     public void close(){
-        gate.setPosition(GATE_OPEN);//add value to constants later
+        gate.setPosition(GATE_CLOSED);//add value to constants later
         this.open = false;
     }
 

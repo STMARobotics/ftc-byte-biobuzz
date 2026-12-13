@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.globals.Constants;
 
-@TeleOp(name = "ThatOneOPMode", group = "Tuning")
+//@TeleOp(name = "ThatOneOPMode", group = "Tuning")
 public class ThatOneOpMode extends LinearOpMode {
 
 

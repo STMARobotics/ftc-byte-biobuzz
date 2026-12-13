@@ -93,8 +93,8 @@ public class Drive  {
                 .requiring(this)
                 .setExecute(() ->
                 {
-                    double forward = Bindings.getDriverLeftY().getAsDouble();
-                    double strafe = -1* Bindings.getDriverLeftX().getAsDouble();
+                    double forward = -1 * Bindings.getDriverLeftY().getAsDouble();
+                    double strafe = 1* Bindings.getDriverLeftX().getAsDouble();
                     double turn = -1 * Bindings.getDriverRightX().getAsDouble();
                     double triggerValue = Bindings.getDriverRightTrigger().getAsDouble();
                     double multiplier = (MINIMUM_SPEED + ((1 - MINIMUM_SPEED) * triggerValue));
@@ -137,5 +137,9 @@ public class Drive  {
         return PedroCommands.follow(follower, path)
                 .setExecute(follower::update)
                 .requiring(this);
+    }
+
+    public Command driveLeft(double driveTimeSeconds, double driveSpeed) {
+        return driveTimedCommand(0, driveSpeed, driveTimeSeconds);
     }
 }

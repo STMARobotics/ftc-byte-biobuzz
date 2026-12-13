@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Drive;
  *   Both change but Drive forward 0 -> the drive command isn't running
  *   Drive forward changes but the motor powers stay 0 -> the problem is between Pedro and the motors
  */
-@TeleOp(name = "IvyDebugManualOpMode")
+//@TeleOp(name = "IvyDebugManualOpMode")
 public class IvyDebugManualOpMode extends LinearOpMode {
 
     @Override

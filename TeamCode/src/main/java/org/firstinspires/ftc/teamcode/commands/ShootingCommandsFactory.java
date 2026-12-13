@@ -43,6 +43,7 @@ public final class ShootingCommandsFactory {
         Robot r = Robot.getInstance();
         return sequential(
                 waitUntil(ShootingCommandsFactory::readyToFire),
+                r.intake.doRunIntake(),
                 r.gate.openCommand()
         );
     }
@@ -65,6 +66,7 @@ public final class ShootingCommandsFactory {
         Robot r = Robot.getInstance();
         return sequential(
                 r.gate.closeCommand(),
+                r.intake.doStop(),
                 parallel(
                         r.shooter.idleCommand()
                      /*   r.hood.homeCommand(),
@@ -76,7 +78,7 @@ public final class ShootingCommandsFactory {
     /** For auto: shoot for this many seconds, then go home. See section 3.3. */
     public static Command autoShootCommand(double seconds){
         return sequential(
-                race(shootCommand(), waitMs(seconds * 1000)),
+                parallel(shootCommand(), waitMs(seconds * 1000)),
                 homeCommand()
         );
     }

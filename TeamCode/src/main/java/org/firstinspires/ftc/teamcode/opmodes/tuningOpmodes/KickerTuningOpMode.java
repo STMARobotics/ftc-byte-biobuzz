@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.globals.Constants;
  *   Right / left bumper power +/- 0.05
  *   B                  set power back to 0
  */
-@TeleOp(name = "kicker Tuning", group = "Tuning")
+//@TeleOp(name = "kicker Tuning", group = "Tuning")
 public class KickerTuningOpMode extends LinearOpMode {
 
     private static final double SMALL_STEP = 0.01;
